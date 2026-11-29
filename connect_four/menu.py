@@ -33,6 +33,7 @@ class Menu:
         sleep_fn: Callable[[float], None] = time.sleep,
         depth: int | None = DEFAULT_DEPTH,
         time_limit: float | None = None,
+        iterations: int | None = None,
     ) -> None:
         self._input = input_fn
         self._print = print_fn
@@ -43,6 +44,7 @@ class Menu:
         self._sleep = sleep_fn
         self._depth = depth
         self._time_limit = time_limit
+        self._iterations = iterations
 
     def run(self) -> None:
         while True:
@@ -73,14 +75,16 @@ class Menu:
         opening = self._ask_int("Random opening moves", 0, minimum=0, maximum=MAX_OPENING) if searching else 0
         self._print("")
         result = run_match_with_progress(
-            kind_a, kind_b, games, self._seed, self._depth, opening=opening, time_limit=self._time_limit
+            kind_a, kind_b, games, self._seed, self._depth, opening=opening, time_limit=self._time_limit,
+            options_a={"iterations": self._iterations}, options_b={"iterations": self._iterations},
         )
         self._print(format_result(result))
 
     def _agent(self, kind: str, player: int):
         name = player_name(player, self._color) if kind == "human" else None
         return make_agent(
-            kind, name, self._rng, self._input, self._print, self._depth, time_limit=self._time_limit
+            kind, name, self._rng, self._input, self._print, self._depth, time_limit=self._time_limit,
+            iterations=self._iterations,
         )
 
     def _ask_kind(self, label: str, kinds: tuple[str, ...]) -> str:

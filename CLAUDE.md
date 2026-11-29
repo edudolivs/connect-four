@@ -20,9 +20,10 @@ NO_COLOR=1 python3 -m connect_four                        # without ANSI colors
 python3 -m unittest -v                                    # run the test suite
 ```
 
-Agent kinds: `human`, `random`, `greedy`, `minimax`, `alphabeta` (`--depth` sets the search depth in
+Agent kinds: `human`, `random`, `greedy`, `minimax`, `alphabeta`, `mcts` (`--depth` sets the search depth in
 plies for both search agents, default 4; `--time S` makes alphabeta use iterative deepening for S
-seconds per move, with `--depth` then an optional cap; `--delay` sets the pause between bot moves
+seconds per move, with `--depth` then an optional cap; `mcts` runs `--iterations N` rollouts per
+move (default 2000, about 0.1 s) or, with `--time`, until time is up (`--iterations` then an optional cap); `--delay` sets the pause between bot moves
 when watching). Batches alternate who plays Red, print wins/draws/losses per side plus avg/max time,
 avg search nodes and avg depth per move, and always report the seed so a run can be reproduced
 (not with `--time`: the depth reached depends on machine speed).
@@ -77,9 +78,10 @@ Keep responsibilities separate so algorithms can be swapped:
   `MinimaxAgent(depth, weights)` (keeps `last_result` for metrics) and `AlphaBetaAgent(depth,
   weights, time_limit=None)` (subclass: iterative deepening with a fresh table per move, up to
   `depth`, or until `time_limit` with `depth` as an optional cap; deepening is cheaper than one
-  search at the final depth because each pass orders the next).
+  search at the final depth because each pass orders the next), and `MCTSAgent(iterations,
+  time_limit)` (UCT from `mcts.py`, keeps `last_result`; needs one of the two budgets).
   Bots take a `random.Random` for reproducibility; build them with `make_agent(kind, ..., weights=,
-  time_limit=)` (`depth=None` means 4, or no cap for a timed alphabeta).
+  time_limit=, iterations=)` (`depth=None` means 4, or no cap for a timed alphabeta).
   New agents: add a class and register its kind in `KINDS`/`BOT_KINDS` and `make_agent`.
 - `Game` (`connect_four/game.py`): `run_game(red, yellow, on_move, opening)` (no I/O, used by
   batches/search experiments) and `play_game` (on-screen wrapper).

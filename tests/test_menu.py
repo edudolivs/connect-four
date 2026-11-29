@@ -52,7 +52,7 @@ class TestMenu(unittest.TestCase):
         # and "0" / "abc" are refused as game counts.
         out = run_menu(["x", "2", "human", "9", "1", "2", "3", "0", "abc", "1", "q"])
         self.assertIn("Please choose 1, 2 or q.", out)
-        self.assertEqual(out.count("Please choose one of: 2 random, 3 greedy, 4 minimax, 5 alphabeta."), 3)
+        self.assertEqual(out.count("Please choose one of: 2 random, 3 greedy, 4 minimax, 5 alphabeta, 6 mcts."), 3)
         self.assertEqual(out.count("Please type a whole number of at least 1."), 2)
         self.assertIn("random vs greedy: 1 game,", out)
 
@@ -125,6 +125,18 @@ class TestCommandLine(unittest.TestCase):
         code, _, err = self.run_main(["--red", "alphabeta", "--yellow", "random", "--time", "0"])
         self.assertEqual(code, 2)
         self.assertIn("--time must be positive", err)
+
+    def test_mcts_batch_with_iterations(self):
+        code, out, _ = self.run_main(
+            ["--red", "mcts", "--yellow", "random", "--games", "2", "--iterations", "50", "--seed", "1"]
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("mcts vs random: 2 games", out)
+
+    def test_iterations_must_be_positive(self):
+        code, _, err = self.run_main(["--red", "mcts", "--yellow", "random", "--iterations", "0"])
+        self.assertEqual(code, 2)
+        self.assertIn("--iterations must be at least 1", err)
 
     def test_opening_is_for_batches(self):
         code, _, err = self.run_main(["--red", "greedy", "--yellow", "random", "--opening", "2"])

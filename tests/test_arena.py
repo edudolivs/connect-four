@@ -49,6 +49,11 @@ class TestOpenings(unittest.TestCase):
 
 
 class TestRunMatch(unittest.TestCase):
+    def test_mcts_beats_random(self):
+        result = run_match("mcts", "random", 20, seed=1, options_a={"iterations": 200})
+        self.assertGreaterEqual(result.totals(0)["wins"], 18)
+        self.assertTrue(result.metrics[0].searched)
+
     def test_totals_add_up_and_sides_alternate(self):
         result = run_match("random", "random", 21, seed=5)
         for i in (0, 1):

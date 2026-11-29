@@ -2,7 +2,9 @@ import random
 import unittest
 from unittest import mock
 
-from connect_four.agents import GreedyAgent, HumanAgent, MinimaxAgent, RandomAgent, make_agent
+from connect_four.agents import (
+    DEFAULT_ITERATIONS, GreedyAgent, HumanAgent, MCTSAgent, MinimaxAgent, RandomAgent, make_agent,
+)
 from connect_four.board import RED, Board
 
 
@@ -111,7 +113,20 @@ class TestMakeAgent(unittest.TestCase):
 
     def test_unknown_kind(self):
         with self.assertRaises(ValueError):
-            make_agent("mcts")
+            make_agent("nope")
+
+    def test_make_mcts_agent(self):
+        agent = make_agent("mcts", rng=random.Random(1))
+        self.assertIsInstance(agent, MCTSAgent)
+        self.assertEqual(agent.iterations, DEFAULT_ITERATIONS)
+        self.assertIsNone(make_agent("mcts", time_limit=0.5, rng=random.Random(1)).iterations)
+        agent = make_agent("mcts", iterations=50, rng=random.Random(1))
+        agent.choose_move(Board())
+        self.assertEqual(agent.last_result.nodes, 50)
+
+    def test_mcts_needs_a_budget(self):
+        with self.assertRaises(ValueError):
+            MCTSAgent(iterations=None, time_limit=None)
 
 
 if __name__ == "__main__":
