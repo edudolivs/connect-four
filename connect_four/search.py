@@ -3,10 +3,11 @@ transposition table (step 6)."""
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 from typing import Callable
 
-from .board import Board
+from .board import COLS, ROWS, Board
 from .evaluate import evaluate
 
 WIN_SCORE = 1000
@@ -22,12 +23,17 @@ Table = dict[int, tuple[int, int, int, "int | None"]]
 class SearchTimeout(Exception):
     """Raised inside a search when its ``stop()`` callback says time is up."""
 
+    def __init__(self, nodes: int) -> None:
+        super().__init__(f"search stopped after {nodes} nodes")
+        self.nodes = nodes
+
 
 @dataclass
 class SearchResult:
     move: int | None  # best column, or None when the position is already over
     score: int  # from the searching player's point of view
     nodes: int  # positions visited, root included
+    depth: int = 0  # plies searched (for iterative deepening: the last depth completed)
 
 
 def minimax(board: Board, depth: int, player: int, evaluate_fn: EvalFn = evaluate) -> SearchResult:
@@ -65,7 +71,7 @@ def minimax(board: Board, depth: int, player: int, evaluate_fn: EvalFn = evaluat
         return best_score, best_move
 
     score, move = search(depth)
-    return SearchResult(move, score, nodes)
+    return SearchResult(move, score, nodes, depth)
 
 
 def alphabeta(
@@ -109,7 +115,7 @@ def alphabeta(
         nonlocal nodes
         nodes += 1
         if stop is not None and stop():
-            raise SearchTimeout
+            raise SearchTimeout(nodes)
         winner = board.winner()
         if winner is not None:
             score = WIN_SCORE + depth_left
@@ -164,4 +170,43 @@ def alphabeta(
         return best_score, best_move
 
     score, move = search(depth, float("-inf"), float("inf"))
-    return SearchResult(move, score, nodes)
+    return SearchResult(move, score, nodes, depth)
+
+
+def iterative_deepening(
+    board: Board,
+    player: int,
+    time_limit: float,
+    max_depth: int | None = None,
+    evaluate_fn: EvalFn = evaluate,
+    clock: Callable[[], float] = time.perf_counter,
+) -> SearchResult:
+    """Alpha-beta at depth 1, 2, 3, ... until ``time_limit`` seconds pass; the deepest completed
+    search decides.
+
+    One transposition table is shared by the iterations, so each starts with the best moves the
+    previous one found. Depth 1 always completes, so there is always a move. An iteration cut off by
+    the clock is thrown away. Stops early at ``max_depth``, when the depth covers every empty cell,
+    or when a forced win or loss is found (searching deeper cannot change it). ``nodes`` counts all
+    iterations, the aborted one included.
+    """
+    if time_limit <= 0:
+        raise ValueError("time_limit must be positive")
+    deadline = clock() + time_limit
+    limit = ROWS * COLS - board.moves_played
+    if max_depth is not None:
+        limit = min(limit, max_depth)
+    table: Table = {}
+    best, nodes = None, 0
+    for depth in range(1, max(limit, 1) + 1):
+        try:
+            stop = None if depth == 1 else (lambda: clock() >= deadline)
+            result = alphabeta(board, depth, player, evaluate_fn, table=table, stop=stop)
+        except SearchTimeout as timeout:
+            nodes += timeout.nodes
+            break
+        nodes += result.nodes
+        best = result
+        if abs(result.score) >= WIN_SCORE or clock() >= deadline:
+            break
+    return SearchResult(best.move, best.score, nodes, best.depth)
