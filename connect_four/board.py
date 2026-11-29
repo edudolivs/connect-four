@@ -36,6 +36,10 @@ class Board:
     def cell(self, row: int, col: int) -> int:
         return self._grid[row][col]
 
+    def height(self, col: int) -> int:
+        """Pieces in ``col``, which is also the row the next piece there lands on."""
+        return self._heights[col]
+
     @property
     def moves_played(self) -> int:
         return len(self._history)
