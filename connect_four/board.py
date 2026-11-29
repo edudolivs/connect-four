@@ -29,12 +29,22 @@ class Board:
         self._heights = [0] * COLS
         self._history: list[int] = []
         self._winner: int | None = None
+        # One bit per cell (row * COLS + col) for each player's pieces, indexed by RED / YELLOW.
+        self._bits = [0, 0, 0]
         self.current_player = RED
 
     # --- queries -----------------------------------------------------------
 
     def cell(self, row: int, col: int) -> int:
         return self._grid[row][col]
+
+    def key(self) -> int:
+        """Exact position key: the same for any move order reaching this position, unique otherwise.
+
+        Red's bits, then Yellow's shifted past the board. The player to move follows from the piece
+        count, so it needs no bits of its own.
+        """
+        return self._bits[RED] | (self._bits[YELLOW] << (ROWS * COLS))
 
     @property
     def moves_played(self) -> int:
@@ -76,6 +86,7 @@ class Board:
         row = self._heights[col]
         player = self.current_player
         self._grid[row][col] = player
+        self._bits[player] |= 1 << (row * COLS + col)
         self._heights[col] += 1
         self._history.append(col)
         if self._connects(row, col, player):
@@ -87,7 +98,9 @@ class Board:
             raise IndexError("no move to undo")
         col = self._history.pop()
         self._heights[col] -= 1
-        self._grid[self._heights[col]][col] = EMPTY
+        row = self._heights[col]
+        self._bits[self._grid[row][col]] &= ~(1 << (row * COLS + col))
+        self._grid[row][col] = EMPTY
         # A won game ends immediately, so the position before the last move had no winner.
         self._winner = None
         self.current_player = other(self.current_player)
