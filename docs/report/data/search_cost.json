@@ -1,0 +1,191 @@
+{
+  "meta": {
+    "name": "search_cost",
+    "date": "2026-11-29T18:22:50",
+    "python": "3.13.7",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O"
+  },
+  "params": {
+    "positions": 20,
+    "max_depth": 8,
+    "minimax_max_depth": 6,
+    "unordered_max_depth": 7,
+    "seed": 500
+  },
+  "results": [
+    {
+      "variant": "minimax",
+      "depth": 1,
+      "avg_nodes": 8.0,
+      "avg_ms": 0.13363334874156862
+    },
+    {
+      "variant": "minimax",
+      "depth": 2,
+      "avg_nodes": 56.8,
+      "avg_ms": 0.9087790473131463
+    },
+    {
+      "variant": "minimax",
+      "depth": 3,
+      "avg_nodes": 385.45,
+      "avg_ms": 6.183518853504211
+    },
+    {
+      "variant": "minimax",
+      "depth": 4,
+      "avg_nodes": 2606.9,
+      "avg_ms": 41.35067485040054
+    },
+    {
+      "variant": "minimax",
+      "depth": 5,
+      "avg_nodes": 17344.25,
+      "avg_ms": 275.96093545434996
+    },
+    {
+      "variant": "minimax",
+      "depth": 6,
+      "avg_nodes": 113852.15,
+      "avg_ms": 1805.5480770475697
+    },
+    {
+      "variant": "alphabeta_unordered",
+      "depth": 1,
+      "avg_nodes": 8.0,
+      "avg_ms": 0.1375396066578105
+    },
+    {
+      "variant": "alphabeta_unordered",
+      "depth": 2,
+      "avg_nodes": 35.05,
+      "avg_ms": 0.5219249957008287
+    },
+    {
+      "variant": "alphabeta_unordered",
+      "depth": 3,
+      "avg_nodes": 169.15,
+      "avg_ms": 2.5835082604316995
+    },
+    {
+      "variant": "alphabeta_unordered",
+      "depth": 4,
+      "avg_nodes": 678.95,
+      "avg_ms": 9.842239558929577
+    },
+    {
+      "variant": "alphabeta_unordered",
+      "depth": 5,
+      "avg_nodes": 2939.1,
+      "avg_ms": 42.46821869164705
+    },
+    {
+      "variant": "alphabeta_unordered",
+      "depth": 6,
+      "avg_nodes": 10236.25,
+      "avg_ms": 141.77520225057378
+    },
+    {
+      "variant": "alphabeta_unordered",
+      "depth": 7,
+      "avg_nodes": 40518.55,
+      "avg_ms": 556.9465834531002
+    },
+    {
+      "variant": "alphabeta",
+      "depth": 1,
+      "avg_nodes": 8.0,
+      "avg_ms": 0.13621035614050925
+    },
+    {
+      "variant": "alphabeta",
+      "depth": 2,
+      "avg_nodes": 27.5,
+      "avg_ms": 0.3807603527093306
+    },
+    {
+      "variant": "alphabeta",
+      "depth": 3,
+      "avg_nodes": 115.75,
+      "avg_ms": 1.6803040984086692
+    },
+    {
+      "variant": "alphabeta",
+      "depth": 4,
+      "avg_nodes": 385.65,
+      "avg_ms": 5.089474900159985
+    },
+    {
+      "variant": "alphabeta",
+      "depth": 5,
+      "avg_nodes": 1506.25,
+      "avg_ms": 20.30917515803594
+    },
+    {
+      "variant": "alphabeta",
+      "depth": 6,
+      "avg_nodes": 4850.6,
+      "avg_ms": 60.67835839930922
+    },
+    {
+      "variant": "alphabeta",
+      "depth": 7,
+      "avg_nodes": 17375.35,
+      "avg_ms": 223.0753562937025
+    },
+    {
+      "variant": "alphabeta",
+      "depth": 8,
+      "avg_nodes": 56863.7,
+      "avg_ms": 691.870008254773
+    },
+    {
+      "variant": "deepening",
+      "depth": 1,
+      "avg_nodes": 8.0,
+      "avg_ms": 0.13712079962715507
+    },
+    {
+      "variant": "deepening",
+      "depth": 2,
+      "avg_nodes": 34.45,
+      "avg_ms": 0.5004417558666319
+    },
+    {
+      "variant": "deepening",
+      "depth": 3,
+      "avg_nodes": 124.65,
+      "avg_ms": 1.825785351684317
+    },
+    {
+      "variant": "deepening",
+      "depth": 4,
+      "avg_nodes": 324.9,
+      "avg_ms": 4.362533145467751
+    },
+    {
+      "variant": "deepening",
+      "depth": 5,
+      "avg_nodes": 932.8,
+      "avg_ms": 12.47884580225218
+    },
+    {
+      "variant": "deepening",
+      "depth": 6,
+      "avg_nodes": 2096.75,
+      "avg_ms": 26.22636675077956
+    },
+    {
+      "variant": "deepening",
+      "depth": 7,
+      "avg_nodes": 5250.4,
+      "avg_ms": 65.89882929692976
+    },
+    {
+      "variant": "deepening",
+      "depth": 8,
+      "avg_nodes": 10554.75,
+      "avg_ms": 122.69777299661655
+    }
+  ]
+}

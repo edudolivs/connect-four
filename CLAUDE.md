@@ -15,20 +15,22 @@ python3 -m connect_four --red greedy --yellow random --games 1000 --seed 42   # 
 python3 -m connect_four --red alphabeta --yellow minimax --games 10 --depth 5  # compare search cost
 python3 -m connect_four --red alphabeta --yellow alphabeta --games 200 --opening 4  # varied games
 python3 -m connect_four --red alphabeta --yellow greedy --games 20 --time 0.2 --opening 4  # timed search
+python3 -m connect_four --red mcts --yellow alphabeta --games 20 --time 0.1 --opening 4  # MCTS vs alpha-beta
 python3 -m connect_four.tune --depth 4 --games 200 --opening 4 --seed 1000    # tune Weights
+python3 -m connect_four.experiments                       # regenerate docs/report/data (~34 min; --only NAME)
+.venv/bin/python -m connect_four.charts                   # redraw docs/report/figures (needs requirements-report.txt)
 NO_COLOR=1 python3 -m connect_four                        # without ANSI colors
-.venv/bin/python -m connect_four.charts   # redraw docs/report/figures from the JSON (needs requirements-report.txt)
-python3 -m connect_four.experiments   # regenerate docs/report/data (~30 min)
 python3 -m unittest -v                                    # run the test suite
 ```
 
-Agent kinds: `human`, `random`, `greedy`, `minimax`, `alphabeta`, `mcts` (`--depth` sets the search depth in
-plies for both search agents, default 4; `--time S` makes alphabeta use iterative deepening for S
-seconds per move, with `--depth` then an optional cap; `mcts` runs `--iterations N` rollouts per
-move (default 2000, about 0.1 s) or, with `--time`, until time is up (`--iterations` then an optional cap); `--delay` sets the pause between bot moves
-when watching). Batches alternate who plays Red, print wins/draws/losses per side plus avg/max time,
-avg search nodes and avg depth per move, and always report the seed so a run can be reproduced
-(not with `--time`: the depth reached depends on machine speed).
+Agent kinds: `human`, `random`, `greedy`, `minimax`, `alphabeta`, `mcts` (`--depth` sets the search
+depth in plies for both search agents, default 4; `--time S` makes alphabeta use iterative deepening
+for S seconds per move, with `--depth` then an optional cap; `mcts` runs `--iterations N` rollouts
+per move (default 2000, about 0.1 s) or, with `--time`, until time is up (`--iterations` then an
+optional cap); `--delay` sets the pause between bot moves when watching). Batches alternate who
+plays Red, print wins/draws/losses per side plus avg/max time, avg search nodes and avg depth per
+move, and always report the seed so a run can be reproduced (not with `--time`: the depth reached
+depends on machine speed).
 Fixed-depth search agents are deterministic: without `--opening N` a batch between two of them
 repeats the same two games. With it, each pair of games starts from the same N random moves, once per side
 (even `--games`; at most 41 moves).
@@ -50,10 +52,11 @@ While a batch runs, a progress bar with ETA and running score is drawn on stderr
    the table visits 12× fewer nodes than plain alpha-beta at depth 8; 1 s per move reaches depth 9.2
    on average; 0.2 s per move beats depth 5 by 0.745. See
    `docs/superpowers/specs/2026-11-29-iterative-deepening-design.md`
-7. **Experiments, charts, and report** ← current step (optional: MCTS for comparison).
-   Tournaments between search agents need variety: use `--opening N` (fixed-depth agents replay
-   the same two games without it). `--time` applies to every alphabeta player in a batch, so
-   timed-vs-fixed comparisons need per-side limits in `run_match` (step 6 used a script).
+7. Experiments, charts, report, and MCTS — done: `docs/report/README.md` (Portuguese) from versioned
+   JSON. Each extra ply raises alpha-beta's score against the field (depth 7: 0.81); against MCTS at
+   equal time alpha-beta has a slight, not decisive edge (0.575 pooled at 0.05–0.2 s, ≈2.4 std.
+   errors; even at 0.5 s). See `docs/superpowers/specs/2026-11-29-experiments-report-design.md`
+8. Optional: validate the search against Pascal Pons' solver test positions.
 
 ## Architecture (doc section 4)
 
@@ -74,6 +77,9 @@ Keep responsibilities separate so algorithms can be swapped:
   left to right, to measure the ordering gain. The table (`dict` by `Board.key()`) reuses a score
   only at the same remaining depth, and its best move from any depth is tried first. `stop()` raises
   `SearchTimeout`; iterative deepening keeps the last completed depth (depth 1 always completes).
+- MCTS (`connect_four/mcts.py`): `mcts(board, player, iterations=None, time_limit=None, rng, clock)`
+  → `SearchResult` (nodes = iterations, depth = deepest tree node, not comparable to alpha-beta's).
+  Plain UCT, C = √2, uniformly random rollouts, fresh tree per move; no variant options.
 - `Agent` (`connect_four/agents.py`): single interface `choose_move(board) -> int` (the doc's
   `escolher_jogada(estado)`) plus `name` and `is_human`. Reference agents: `HumanAgent`,
   `RandomAgent`, `GreedyAgent` (win → block → avoid giving the opponent a win on top → random),
@@ -92,6 +98,9 @@ Keep responsibilities separate so algorithms can be swapped:
   per-player `MoveMetrics` (moves, avg/max seconds, avg nodes, avg depth; agents are wrapped to time
   `choose_move` and read `last_result`). `format_result` prints the table.
   Extend here for tournaments (doc section 5).
+- Experiments (`connect_four/experiments.py`, stdlib): `search_cost`, `depth_vs_time`,
+  `depth_ladder`, `time_ladder` → `docs/report/data/<name>.json` (params, seed, machine).
+  `connect_four/charts.py` (the only matplotlib user) draws `docs/report/figures/<name>.svg`.
 - Menu/CLI (`connect_four/menu.py`, `connect_four/__main__.py`): menu with no args, argparse flags otherwise.
 - Rendering (`connect_four/render.py`): ANSI-colored board text, kept out of `Board`.
 

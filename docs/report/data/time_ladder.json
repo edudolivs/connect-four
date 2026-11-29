@@ -1,0 +1,61 @@
+{
+  "meta": {
+    "name": "time_ladder",
+    "date": "2026-11-29T19:08:07",
+    "python": "3.13.7",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O"
+  },
+  "params": {
+    "games": 80,
+    "budgets": [
+      0.05,
+      0.1,
+      0.2,
+      0.5
+    ],
+    "opening": 4,
+    "seed": 800
+  },
+  "results": [
+    {
+      "budget": 0.05,
+      "alphabeta_score": 0.575,
+      "stderr": 0.05526922742358535,
+      "wins": 46,
+      "draws": 0,
+      "losses": 34,
+      "alphabeta_depth": 6.568181818181818,
+      "mcts_iterations": 3402.1
+    },
+    {
+      "budget": 0.1,
+      "alphabeta_score": 0.58125,
+      "stderr": 0.05408597756119418,
+      "wins": 45,
+      "draws": 3,
+      "losses": 32,
+      "alphabeta_depth": 7.434823977164605,
+      "mcts_iterations": 7146.966507177033
+    },
+    {
+      "budget": 0.2,
+      "alphabeta_score": 0.56875,
+      "stderr": 0.05430221421590468,
+      "wins": 44,
+      "draws": 3,
+      "losses": 33,
+      "alphabeta_depth": 8.253784505788067,
+      "mcts_iterations": 13395.476275738585
+    },
+    {
+      "budget": 0.5,
+      "alphabeta_score": 0.50625,
+      "stderr": 0.0555468200597478,
+      "wins": 40,
+      "draws": 1,
+      "losses": 39,
+      "alphabeta_depth": 9.421929824561403,
+      "mcts_iterations": 34747.60263157895
+    }
+  ]
+}

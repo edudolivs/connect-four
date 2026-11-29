@@ -115,9 +115,94 @@ reproduce. Numbers come from the JSON files.
 
 ## Measured
 
-(To fill in when the experiments run.)
+All numbers are in `docs/report/data/*.json` (Apple Silicon Mac, `macOS-27.2.1-arm64`, Python
+3.13.7); the write-up is `docs/report/README.md`. Defaults as built: `search_cost` 20 positions,
+seed 500; `depth_vs_time` 20 positions, seed 600; `depth_ladder` 40 games per pair, seed 700 + pair;
+`time_ladder` 80 games per budget, seed 800 + budget (raised from 40, see below).
+
+**MCTS.** A random rollout from the empty board averages ~21 plies, ~47 µs per iteration: ~2,150
+iterations per 0.1 s, so `--iterations` defaults to 2000 (about 0.1 s per move). On the mid-game
+positions it does 29–32k iterations per second; during games ~70k (late rollouts are short). With
+2000 iterations it beat `random` 100–0 in 100 games at ~67 ms per move.
+
+Search cost (20 quiet mid-game positions, 8–14 moves in; averages per search):
+
+| depth | minimax | alpha-beta unordered | alpha-beta ordered | deepening + table (the agent) | agent vs ordered |
+|------:|--------:|---------------------:|-------------------:|------------------------------:|-----------------:|
+| 4 | 2,607 · 41 ms | 679 · 10 ms | 386 · 5 ms | 325 · 4 ms | 1.2× |
+| 5 | 17,344 · 276 ms | 2,939 · 42 ms | 1,506 · 20 ms | 933 · 12 ms | 1.6× |
+| 6 | 113,852 · 1.8 s | 10,236 · 142 ms | 4,851 · 61 ms | 2,097 · 26 ms | 2.3× |
+| 7 | — | 40,519 · 557 ms | 17,375 · 223 ms | 5,250 · 66 ms | 3.3× |
+| 8 | — | — | 56,864 · 692 ms | 10,555 · 123 ms | 5.4× |
+
+Alpha-beta vs. minimax: 6.8× / 11.5× / 23× at depth 4 / 5 / 6 (step 4: 8× / 13× / 33×). Ordering
+alone: 1.8–2.3× (step 4: 2.1–4.3×). Agent vs. plain alpha-beta at depth 8: 5.4× (step 6: 11.8×).
+Not a regression: minimax and the agent cost about the same on both position sets (minimax 114k vs.
+106k nodes at depth 6, the agent 10.6k vs. 8.7k at depth 8); plain alpha-beta is what differs (57k
+vs. 103k at depth 8), so center-first ordering suits these positions better and leaves less to save.
+
+Depth vs. time (20 other positions, seed 600):
+
+| time per move | alpha-beta depth | alpha-beta nodes | MCTS iterations | MCTS tree depth |
+|--------------:|-----------------:|-----------------:|----------------:|----------------:|
+| 0.05 s | 6.40 | 4,015 | 1,613 | 5.50 |
+| 0.1 s | 7.20 | 8,170 | 3,169 | 6.30 |
+| 0.2 s | 8.15 | 16,738 | 6,221 | 7.05 |
+| 0.5 s | 9.60 | 41,789 | 15,024 | 8.35 |
+| 1 s | 10.85 | 86,421 | 28,990 | 9.45 |
+
+About one ply per doubling of time. MCTS does 2.5–3× fewer iterations than alpha-beta visits nodes,
+and its tree is 0.9–1.4 plies shallower, but that is the deepest node of an uneven tree, not a
+full-width depth. Positions are certified quiet to depth 8 only, so at 0.5–1 s alpha-beta can find a
+deeper forced result and stop early, which lowers its average depth a little.
+
+Depth ladder (round robin, 40 games per pair, 4 opening moves, 1,440 games; score against the field
+= mean of the row):
+
+| player | random | greedy | ab1 | ab2 | ab3 | ab4 | ab5 | ab6 | ab7 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| field score | 0.019 | 0.206 | 0.250 | 0.489 | 0.611 | 0.666 | 0.686 | 0.759 | 0.814 |
+| ms per move | <0.01 | 0.06 | 0.13 | 0.41 | 1.4 | 3.2 | 8.4 | 17 | 39 |
+
+Every extra ply raises the field score; against the next shallower depth the deeper agent scores
+0.51–0.70 (each ±0.08 at 40 games). `greedy` ≈ `ab1` (0.525).
+
+Time ladder, alpha-beta vs. MCTS at the same time per move (80 games per budget, 4 opening moves):
+
+| time per move | alpha-beta W–D–L | score | ≈ std. error | alpha-beta depth | MCTS iterations |
+|--------------:|-----------------:|------:|-------------:|-----------------:|----------------:|
+| 0.05 s | 46–0–34 | 0.575 | ±0.055 | 6.6 | 3,402 |
+| 0.1 s | 45–3–32 | 0.581 | ±0.054 | 7.4 | 7,147 |
+| 0.2 s | 44–3–33 | 0.569 | ±0.054 | 8.3 | 13,395 |
+| 0.5 s | 40–1–39 | 0.506 | ±0.056 | 9.4 | 34,748 |
+
+**Reading.** Pruning, ordering and the table took a depth-6 search from 1.8 s (minimax) to 26 ms;
+each extra ply buys strength steadily up to depth 7. Against MCTS, alpha-beta has a slight edge at
+short budgets, not a decisive one: 1.3–1.5 standard errors per budget, 0.575 ± 0.031 pooled over the
+three short budgets (135–6–99 in 240 games, ≈2.4 standard errors), and even at 0.5 s.
+
+**Run time.** Run 1 (all four experiments, `time_ladder` at 40 games) took 19 min 17 s. Run 2
+(`depth_vs_time` and `time_ladder` at 80 games, alone on the machine) took 26 min 30 s, of which
+`time_ladder` 25 min 13 s; `depth_vs_time` came out identical to run 1, so the overlap with other
+work in run 1 did not matter. A full suite now takes about 34 min, a little over the ~30 min target,
+almost all of it `time_ladder`.
+
+## Found along the way
+
+- The 40-game `time_ladder` was inconclusive (0.575 / 0.525 / 0.537 / 0.45, ±0.078), so its default
+  went to 80 games (±0.056, commit `c7a2a6d`) and that experiment was rerun.
+- `random` beat `ab7` once in 40 games: the opening (columns 2, 5, 1, 5, 0-based) left Red two
+  adjacent pieces on the bottom row, and `random`'s first move made an open three. Four random moves
+  can decide a game; playing each opening from both sides keeps batches fair.
+- MCTS iterations per second during games are about twice the mid-game rate (rollouts near the end
+  are short), so the `--iterations` default (measured on the empty board) means less than 0.1 s per
+  move late in a game.
+- The first charts labelled log time axes as `5×10⁻²`; they now show the budgets themselves (0,05,
+  0,1, …), the MCTS iterations axis uses plain 1-2-5 ticks, and the time ladder's legend says the
+  error bars are ±1 standard error.
 
 **Calls made by Claude (open to correction):** `options_a`/`options_b` dicts instead of more
 per-side parameters; plain UCT with C = √2 and random rollouts, no variant options; `mcts` outside
 `SEARCH_KINDS`; JSON data and SVG figures committed under `docs/report/`; Pons' solver validation
-left out of this step.
+left out of this step; `time_ladder` raised to 80 games for tighter error bars at ~34 min per full
+suite; the MCTS result reported as a slight, not decisive, alpha-beta edge.
