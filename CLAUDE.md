@@ -71,8 +71,9 @@ Keep responsibilities separate so algorithms can be swapped:
   `escolher_jogada(estado)`) plus `name` and `is_human`. Reference agents: `HumanAgent`,
   `RandomAgent`, `GreedyAgent` (win → block → avoid giving the opponent a win on top → random),
   `MinimaxAgent(depth, weights)` (keeps `last_result` for metrics) and `AlphaBetaAgent(depth,
-  weights, time_limit=None)` (subclass: alpha-beta with a fresh table per move at a fixed depth, or
-  iterative deepening with `time_limit`).
+  weights, time_limit=None)` (subclass: iterative deepening with a fresh table per move, up to
+  `depth`, or until `time_limit` with `depth` as an optional cap; deepening is cheaper than one
+  search at the final depth because each pass orders the next).
   Bots take a `random.Random` for reproducibility; build them with `make_agent(kind, ..., weights=,
   time_limit=)` (`depth=None` means 4, or no cap for a timed alphabeta).
   New agents: add a class and register its kind in `KINDS`/`BOT_KINDS` and `make_agent`.
