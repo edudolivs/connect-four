@@ -169,7 +169,8 @@ def depth_ladder(games_per_pair: int = 40, max_depth: int = 7, opening: int = 4,
 
 
 def time_ladder(
-    games: int = 40, budgets: tuple[float, ...] = (0.05, 0.1, 0.2, 0.5), opening: int = 4, seed: int = 800
+    games: int = 80,  # 80 games: stderr ~0.056 on the score (40 gave ~0.078)
+    budgets: tuple[float, ...] = (0.05, 0.1, 0.2, 0.5), opening: int = 4, seed: int = 800,
 ) -> dict:
     """Alpha-beta against MCTS, both given the same time budget per move (alpha-beta's side)."""
     bar = ProgressBar(len(budgets) * games)
