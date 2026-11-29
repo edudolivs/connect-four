@@ -4,7 +4,7 @@ import unittest
 from connect_four.agents import AlphaBetaAgent, MinimaxAgent, make_agent
 from connect_four.arena import format_result, run_match
 from connect_four.board import RED, YELLOW, Board
-from connect_four.search import WIN_SCORE, alphabeta, minimax
+from connect_four.search import WIN_SCORE, SearchTimeout, alphabeta, minimax
 
 
 def board_from_moves(moves):
@@ -92,6 +92,46 @@ class TestPruningGain(unittest.TestCase):
         ordered = alphabeta(board, 6, RED).nodes
         unordered = alphabeta(board, 6, RED, ordered=False).nodes
         self.assertLess(ordered, unordered)
+
+
+class TestTranspositionTable(unittest.TestCase):
+    def test_same_score_as_minimax(self):
+        for i, board in enumerate(random_positions(30, seed=5)):
+            for depth in (1, 2, 3, 4) if i >= 5 else (1, 2, 3, 4, 5):
+                with self.subTest(position=i, depth=depth):
+                    player = board.current_player
+                    self.assertEqual(alphabeta(board, depth, player, table={}).score, minimax(board, depth, player).score)
+
+    def test_same_score_from_the_other_side(self):
+        for board in random_positions(10, seed=6):
+            other = YELLOW if board.current_player == RED else RED
+            self.assertEqual(alphabeta(board, 3, other, table={}).score, minimax(board, 3, other).score)
+
+    def test_chosen_move_is_worth_the_best_score(self):
+        # Ties may be broken differently from minimax, but the move must be one of the best.
+        for i, board in enumerate(random_positions(20, seed=7)):
+            with self.subTest(position=i):
+                player = board.current_player
+                result = alphabeta(board, 4, player, table={})
+                board.play(result.move)
+                try:
+                    self.assertEqual(minimax(board, 3, player).score, result.score)
+                finally:
+                    board.undo()
+
+    def test_table_saves_nodes(self):
+        boards = random_positions(5, seed=8, max_moves=14)
+        with_table = sum(alphabeta(b, 6, b.current_player, table={}).nodes for b in boards)
+        without = sum(alphabeta(b, 6, b.current_player).nodes for b in boards)
+        self.assertLess(with_table, without)
+
+    def test_stop_raises_and_leaves_board_unchanged(self):
+        board = board_from_moves([3, 3, 2, 4])
+        before = (board.key(), board.moves_played, board.current_player)
+        calls = iter(range(10_000))
+        with self.assertRaises(SearchTimeout):
+            alphabeta(board, 6, RED, table={}, stop=lambda: next(calls) >= 50)  # stops deep in the tree
+        self.assertEqual((board.key(), board.moves_played, board.current_player), before)
 
 
 class TestAlphaBetaAgent(unittest.TestCase):
