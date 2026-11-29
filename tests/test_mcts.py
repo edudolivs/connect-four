@@ -73,6 +73,8 @@ class TestMcts(unittest.TestCase):
                 mcts(Board(), RED, **kwargs)
         with self.assertRaises(ValueError):
             mcts(board_from([0, 6, 1, 6, 2, 5, 3]), YELLOW, iterations=10)
+        with self.assertRaises(ValueError):  # Red is to move
+            mcts(board_from([0, 6, 1, 6, 2, 5]), YELLOW, iterations=10)
 
 
 if __name__ == "__main__":

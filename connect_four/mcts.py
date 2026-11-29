@@ -35,7 +35,7 @@ def mcts(
 ) -> SearchResult:
     """Pick the most visited move after ``iterations`` iterations and/or ``time_limit`` seconds.
 
-    ``player`` is the side to move on ``board``. ``score`` maps the chosen child's win rate to
+    ``player`` must be the side to move on ``board`` (anything else raises ``ValueError``). ``score`` maps the chosen child's win rate to
     ``[-WIN_SCORE, WIN_SCORE]``; ``nodes`` counts iterations; ``depth`` is the deepest node
     reached below the root. The board is left unchanged.
     """
@@ -47,6 +47,8 @@ def mcts(
         raise ValueError("time_limit must be positive")
     if board.is_terminal():
         raise ValueError("the game is already over")
+    if player != board.current_player:
+        raise ValueError("player must be the side to move")
     rng = rng or random.Random()
     deadline = None if time_limit is None else clock() + time_limit
 
@@ -82,7 +84,8 @@ def mcts(
             plies += 1
         winner = board.winner()
         # Backpropagate.
-        for n in path:
+        root.visits += 1
+        for n in path[1:]:
             n.visits += 1
             if winner is None:
                 n.wins += 0.5
