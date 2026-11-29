@@ -88,6 +88,12 @@ class TestIterativeDeepening(unittest.TestCase):
         self.assertEqual(result.score, alphabeta(board, 5, RED).score)
         self.assertEqual(board, board_from_moves(MIDGAME))
 
+    def test_without_time_limit_searches_to_max_depth(self):
+        board = board_from_moves(MIDGAME)
+        result = iterative_deepening(board, RED, max_depth=4)
+        self.assertEqual((result.depth, result.score), (4, alphabeta(board, 4, RED).score))
+        self.assertLess(result.nodes, alphabeta(board, 4, RED).nodes)  # ordering from shallower passes
+
     def test_timeout_keeps_the_last_complete_depth(self):
         board = board_from_moves(MIDGAME)
         result = iterative_deepening(board, RED, time_limit=400, clock=ticking_clock())

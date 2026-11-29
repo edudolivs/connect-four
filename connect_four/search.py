@@ -176,23 +176,25 @@ def alphabeta(
 def iterative_deepening(
     board: Board,
     player: int,
-    time_limit: float,
+    time_limit: float | None = None,
     max_depth: int | None = None,
     evaluate_fn: EvalFn = evaluate,
     clock: Callable[[], float] = time.perf_counter,
 ) -> SearchResult:
-    """Alpha-beta at depth 1, 2, 3, ... until ``time_limit`` seconds pass; the deepest completed
-    search decides.
+    """Alpha-beta at depth 1, 2, 3, ... until ``time_limit`` seconds pass (None: no deadline); the
+    deepest completed search decides.
 
     One transposition table is shared by the iterations, so each starts with the best moves the
-    previous one found. Depth 1 always completes, so there is always a move. An iteration cut off by
-    the clock is thrown away. Stops early at ``max_depth``, when the depth covers every empty cell,
+    previous one found. That ordering makes the whole loop cheaper than one search at the final
+    depth, so fixed-depth agents use it too (``time_limit=None``, ``max_depth`` = their depth).
+    Depth 1 always completes, so there is always a move. An iteration cut off by the clock is
+    thrown away. Stops early at ``max_depth``, when the depth covers every empty cell,
     or when a forced win or loss is found (searching deeper cannot change it). ``nodes`` counts all
     iterations, the aborted one included.
     """
-    if time_limit <= 0:
+    if time_limit is not None and time_limit <= 0:
         raise ValueError("time_limit must be positive")
-    deadline = clock() + time_limit
+    deadline = None if time_limit is None else clock() + time_limit
     limit = ROWS * COLS - board.moves_played
     if max_depth is not None:
         limit = min(limit, max_depth)
@@ -200,13 +202,13 @@ def iterative_deepening(
     best, nodes = None, 0
     for depth in range(1, max(limit, 1) + 1):
         try:
-            stop = None if depth == 1 else (lambda: clock() >= deadline)
+            stop = None if depth == 1 or deadline is None else (lambda: clock() >= deadline)
             result = alphabeta(board, depth, player, evaluate_fn, table=table, stop=stop)
         except SearchTimeout as timeout:
             nodes += timeout.nodes
             break
         nodes += result.nodes
         best = result
-        if abs(result.score) >= WIN_SCORE or clock() >= deadline:
+        if abs(result.score) >= WIN_SCORE or (deadline is not None and clock() >= deadline):
             break
     return SearchResult(best.move, best.score, nodes, best.depth)

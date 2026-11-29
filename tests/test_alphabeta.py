@@ -136,11 +136,19 @@ class TestTranspositionTable(unittest.TestCase):
 
 
 class TestAlphaBetaAgent(unittest.TestCase):
-    def test_plays_like_minimax_with_fewer_nodes(self):
-        for board in random_positions(8, seed=4):
-            mm, ab = MinimaxAgent(depth=3), AlphaBetaAgent(depth=3)
-            self.assertEqual(ab.choose_move(board), mm.choose_move(board))
-            self.assertLessEqual(ab.last_result.nodes, mm.last_result.nodes)
+    def test_plays_as_well_as_minimax_with_fewer_nodes(self):
+        # The transposition table may break ties differently, but the move is always one of the best.
+        for i, board in enumerate(random_positions(8, seed=4)):
+            with self.subTest(position=i):
+                mm, ab = MinimaxAgent(depth=3), AlphaBetaAgent(depth=3)
+                mm.choose_move(board)
+                player = board.current_player
+                board.play(ab.choose_move(board))
+                try:
+                    self.assertEqual(minimax(board, 2, player).score, mm.last_result.score)
+                finally:
+                    board.undo()
+                self.assertLessEqual(ab.last_result.nodes, mm.last_result.nodes)
 
     def test_make_agent(self):
         agent = make_agent("alphabeta", depth=5)

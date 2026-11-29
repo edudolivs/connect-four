@@ -8,7 +8,7 @@ from typing import Callable, Protocol
 
 from .board import COLS, Board, other
 from .evaluate import DEFAULT_WEIGHTS, Weights, evaluate
-from .search import SearchResult, alphabeta, iterative_deepening, minimax
+from .search import SearchResult, iterative_deepening, minimax
 
 KINDS = ("human", "random", "greedy", "minimax", "alphabeta")
 BOT_KINDS = ("random", "greedy", "minimax", "alphabeta")
@@ -126,11 +126,12 @@ class MinimaxAgent:
 
 
 class AlphaBetaAgent(MinimaxAgent):
-    """Alpha-beta with center-first ordering and a transposition table.
+    """Iterative deepening alpha-beta with center-first ordering and a transposition table.
 
-    At a fixed ``depth`` it scores moves exactly like ``MinimaxAgent`` while visiting far fewer
-    nodes (between equally good moves it may pick another one). With a ``time_limit`` (seconds per
-    move) it uses iterative deepening instead, and ``depth`` becomes an optional cap.
+    Without a ``time_limit`` it searches up to ``depth`` and scores moves exactly like
+    ``MinimaxAgent`` while visiting far fewer nodes (between equally good moves it may pick another
+    one; a forced win or loss found early ends the search). With a ``time_limit`` (seconds per move)
+    it deepens until time is up, and ``depth`` becomes an optional cap.
     """
 
     def __init__(
@@ -151,10 +152,9 @@ class AlphaBetaAgent(MinimaxAgent):
         self._clock = clock
 
     def _search(self, board: Board) -> SearchResult:
-        player = board.current_player
-        if self.time_limit is None:
-            return alphabeta(board, self.depth, player, self._evaluate, table={})
-        return iterative_deepening(board, player, self.time_limit, self.depth, self._evaluate, self._clock)
+        return iterative_deepening(
+            board, board.current_player, self.time_limit, self.depth, self._evaluate, self._clock
+        )
 
 
 def make_agent(
