@@ -13,11 +13,11 @@ from step 4.
 ## What stays
 
 - **Random openings.** `run_match(..., opening=N)`: each pair of games (2k, 2k+1) starts from the
-  same N random moves, once per side. Fair, reproducible from the seed (openings use their own RNG,
+  same N random moves, once per side (with an even number of games). Fair, reproducible from the seed (openings use their own RNG,
   `"opening-{seed}"`, so random/greedy moves are unchanged), and the agents stay deterministic.
   Without it, two search agents replay the same two games. `--opening N` on the CLI (batches only),
   a menu question for batches with a search agent. `MatchResult.openings` records them.
-- **Tuning.** `run_match(..., weights_a, weights_b, label_a, label_b)` lets each side use its own
+- **Tuning.** `run_match(..., weights_a, weights_b)` lets each side use its own
   weights. `connect_four/tune.py` runs a coordinate search: for each weight, nearby values (±1 below
   4, else ×0.5 and ×1.5) play alpha-beta against the champion; a candidate scoring > 0.55 is
   adopted, where score = (wins + draws/2) / games. Each trial has its own seed (fresh openings).
@@ -53,8 +53,8 @@ Against `greedy` (depth 4, 200 games, seed 3000): threats 95.5%, plain 98.0% win
 **Reading.** No significant gain at depths 4–6, and 12–27% more nodes per move (scores spread
 more, so alpha-beta prunes a little less). The edge grew with depth (0.50 → 0.53 → 0.55), which
 fits the theory (parity decides zugzwang endgames a shallow search does not reach); if deeper search
-in step 6 makes that worth revisiting, this spec and commit `ddf8423` (threat detection and
-its tests) have the design and numbers.
+in step 6 makes that worth revisiting, this spec and PR #6 (commit `ddf8423`, threat detection
+and its tests) have the design and numbers.
 
 ## Found along the way
 

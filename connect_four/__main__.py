@@ -16,7 +16,7 @@ import random
 import sys
 
 from .agents import BOT_KINDS, DEFAULT_DEPTH, KINDS, make_agent
-from .arena import format_result
+from .arena import MAX_OPENING, format_result
 from .board import RED, YELLOW
 from .game import play_game
 from .menu import Menu
@@ -39,7 +39,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--opening", type=int, default=0,
-        help="batches: random moves played before the bots take over, each opening once per side (default 0)",
+        help="batches: random moves played before the bots take over; each opening is played once "
+        "per side when --games is even (default 0)",
     )
     parser.add_argument("--delay", type=float, default=0.6, help="seconds between moves when watching bots (default 0.6)")
     return parser
@@ -52,8 +53,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.depth < 1:
         parser.error("--depth must be at least 1")
-    if args.opening < 0:
-        parser.error("--opening must be at least 0")
+    if not 0 <= args.opening <= MAX_OPENING:
+        parser.error(f"--opening must be between 0 and {MAX_OPENING}")
     if args.opening and args.games is None:
         parser.error("--opening only applies to batches (--games)")
     if args.games is not None:

@@ -2,7 +2,7 @@ import random
 import unittest
 
 from connect_four.agents import GreedyAgent, RandomAgent, make_agent
-from connect_four.arena import format_result, random_opening, run_match
+from connect_four.arena import MAX_OPENING, format_result, random_opening, run_match
 from connect_four.board import RED, YELLOW
 from connect_four.evaluate import DEFAULT_WEIGHTS, Weights
 from connect_four.game import run_game
@@ -93,11 +93,21 @@ class TestRunMatch(unittest.TestCase):
         self.assertEqual(make_agent("minimax", weights=Weights(center=9)).weights, Weights(center=9))
         self.assertEqual(make_agent("alphabeta").weights, DEFAULT_WEIGHTS)
 
-    def test_format_uses_labels_and_shows_opening(self):
-        result = run_match("random", "random", 2, seed=1, opening=2, label_a="left", label_b="right")
-        text = format_result(result)
-        self.assertIn("left vs right: 2 games, sides alternate, 2 random opening moves, seed 1", text)
-        self.assertTrue(any(line.startswith("left ") for line in text.splitlines()))
+    def test_format_shows_opening(self):
+        text = format_result(run_match("random", "random", 2, seed=1, opening=2))
+        self.assertIn("random vs random: 2 games, sides alternate, 2 random opening moves, seed 1", text)
+        self.assertIn("moves after the 2-move opening", text)
+
+    def test_opening_length_is_bounded(self):
+        # 42 moves fill the board, so no opening that long exists; it must be refused, not searched forever.
+        self.assertEqual(len(run_match("random", "random", 1, seed=1, opening=MAX_OPENING).openings[0]), 41)
+        for bad in (-1, MAX_OPENING + 1):
+            with self.assertRaises(ValueError):
+                run_match("random", "random", 2, opening=bad)
+
+    def test_game_length_counts_only_agent_moves(self):
+        result = run_match("random", "random", 4, seed=2, opening=6)
+        self.assertEqual(result.total_moves, sum(m.moves for m in result.metrics))
 
     def test_format_result(self):
         text = format_result(run_match("greedy", "greedy", 4, seed=1))

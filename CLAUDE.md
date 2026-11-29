@@ -24,7 +24,8 @@ plies for both search agents, default 4; `--delay` sets the pause between bot mo
 Batches alternate who plays Red, print wins/draws/losses per side plus avg/max time and avg
 search nodes per move, and always report the seed so a run can be reproduced.
 Search agents are deterministic: without `--opening N` a batch between two of them repeats the same
-two games. With it, each pair of games starts from the same N random moves, once per side.
+two games. With it, each pair of games starts from the same N random moves, once per side
+(even `--games`; at most 41 moves).
 While a batch runs, a progress bar with ETA and running score is drawn on stderr
 (only when it is a terminal; `connect_four/progress.py`, fed by `run_match(..., on_game=...)`).
 
@@ -67,7 +68,7 @@ Keep responsibilities separate so algorithms can be swapped:
 - `Game` (`connect_four/game.py`): `run_game(red, yellow, on_move, opening)` (no I/O, used by batches/search experiments) and
   `play_game` (on-screen wrapper).
 - `Arena` (`connect_four/arena.py`): `run_match(kind_a, kind_b, games, seed, depth, opening=,
-  weights_a=, weights_b=, label_a=, label_b=)` → `MatchResult` with outcomes, the openings used, and
+  weights_a=, weights_b=)` → `MatchResult` with outcomes, the openings used, and
   per-player `MoveMetrics` (moves, avg/max seconds, avg nodes; agents are wrapped to time
   `choose_move` and read `last_result.nodes`). `format_result` prints the table.
   Extend here for tournaments (doc section 5).

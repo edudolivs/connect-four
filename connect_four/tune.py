@@ -14,12 +14,14 @@ from dataclasses import replace
 from typing import Callable
 
 from .agents import DEFAULT_DEPTH
-from .arena import MatchResult
+from .arena import MAX_OPENING, MatchResult
 from .evaluate import DEFAULT_WEIGHTS, Weights
 from .progress import run_match_with_progress
 
 TUNABLE = tuple(f.name for f in dataclass_fields(Weights))
-THRESHOLD = 0.55  # a candidate must beat the champion clearly, not by noise
+# A candidate must beat the champion by a margin: at 200 games one standard error is ~0.035,
+# so 0.55 is ~1.4 standard errors; use more games for a stricter test.
+THRESHOLD = 0.55
 
 MatchFn = Callable[..., MatchResult]
 
@@ -64,7 +66,6 @@ def tune(
                 result = match_fn(
                     "alphabeta", "alphabeta", games, seed + trial, depth,
                     opening=opening, weights_a=candidate, weights_b=champion,
-                    label_a="candidate", label_b="champion",
                 )
                 trial += 1
                 score = score_of(result)
@@ -98,6 +99,10 @@ def main(argv: list[str] | None = None) -> int:
     unknown = [n for n in names if n not in TUNABLE]
     if unknown:
         parser.error(f"unknown weights: {', '.join(unknown)} (expected some of {', '.join(TUNABLE)})")
+    if not names:
+        parser.error("--fields needs at least one weight")
+    if not 0 <= args.opening <= MAX_OPENING:
+        parser.error(f"--opening must be between 0 and {MAX_OPENING}")
     if args.games < 2 or args.depth < 1 or args.rounds < 1:
         parser.error("--games must be at least 2, --depth and --rounds at least 1")
 

@@ -60,6 +60,15 @@ class TestTune(unittest.TestCase):
         tune(Weights(), fields=("center", "two"), rounds=1, games=10, opening=4, seed=100, match_fn=match, report=lambda _: None)
         self.assertEqual(len(set(seeds)), len(seeds))
 
+    def test_command_line_validation(self):
+        for argv, message in ((["--fields", ","], "--fields needs at least one weight"),
+                              (["--opening", "-1"], "--opening must be between 0 and 41")):
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err), self.assertRaises(SystemExit) as exit_:
+                main(argv)
+            self.assertEqual(exit_.exception.code, 2)
+            self.assertIn(message, err.getvalue())
+
     def test_command_line_smoke(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):

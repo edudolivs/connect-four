@@ -1,4 +1,7 @@
-"""Heuristic for non-terminal positions. A simple first version; step 5 refines it."""
+"""Heuristic for non-terminal positions: 4-cell windows and the center column.
+
+Odd/even row threats were tried in step 5 and dropped (docs/superpowers/specs/2026-11-29-heuristic-design.md).
+"""
 
 from __future__ import annotations
 

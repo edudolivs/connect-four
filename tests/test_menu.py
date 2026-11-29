@@ -62,6 +62,11 @@ class TestMenu(unittest.TestCase):
         self.assertIn("alphabeta vs alphabeta: 4 games, sides alternate, 2 random opening moves", out)
         self.assertIn("Random opening moves [0]: ", prompts)
 
+    def test_menu_refuses_too_long_opening(self):
+        out = run_menu(["2", "5", "2", "2", "42", "1", "q"])
+        self.assertIn("Please type a whole number from 0 to 41.", out)
+        self.assertIn("1 random opening moves", out)
+
     def test_bot_batch_without_search_skips_opening(self):
         prompts = []
         run_menu(["2", "greedy", "2", "4", "q"], prompts=prompts)
@@ -105,6 +110,11 @@ class TestCommandLine(unittest.TestCase):
         )
         self.assertEqual(code, 0)
         self.assertIn("alphabeta vs alphabeta: 4 games, sides alternate, 2 random opening moves, seed 1", out)
+
+    def test_opening_above_the_maximum_is_refused(self):
+        code, _, err = self.run_main(["--red", "random", "--yellow", "random", "--games", "2", "--opening", "42"])
+        self.assertEqual(code, 2)
+        self.assertIn("--opening must be between 0 and 41", err)
 
     def test_opening_is_for_batches(self):
         code, _, err = self.run_main(["--red", "greedy", "--yellow", "random", "--opening", "2"])
