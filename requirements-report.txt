@@ -1,0 +1,2 @@
+# Pinned to the version that drew the committed SVGs (byte-stable output depends on it).
+matplotlib==3.11.2

@@ -10,7 +10,6 @@ from typing import Callable
 
 from .agents import BOT_KINDS, DEFAULT_DEPTH, Agent, make_agent
 from .board import COLS, RED, ROWS, YELLOW, Board
-from .evaluate import DEFAULT_WEIGHTS, Weights
 from .game import run_game
 
 OUTCOMES = ("wins", "draws", "losses")
@@ -28,7 +27,7 @@ class MoveMetrics:
     max_seconds: float = 0.0
     nodes: int = 0
     depth: int = 0  # sum of the depths searched (iterative deepening: depth completed)
-    searched: bool = False  # True when the agent reports search nodes (minimax, alphabeta)
+    searched: bool = False  # True when the agent reports search nodes (minimax, alphabeta, mcts)
 
     def record(self, seconds: float, nodes: int | None, depth: int = 0) -> None:
         self.moves += 1
@@ -123,16 +122,17 @@ def run_match(
     on_game: Callable[[int, MatchResult], None] | None = None,
     clock: Callable[[], float] = time.perf_counter,
     opening: int = 0,
-    weights_a: Weights = DEFAULT_WEIGHTS,
-    weights_b: Weights = DEFAULT_WEIGHTS,
     time_limit: float | None = None,
+    options_a: dict | None = None,
+    options_b: dict | None = None,
 ) -> MatchResult:
     """Play ``games`` games between two bot kinds. A plays Red in even games, B in odd ones.
 
     Without a seed one is picked and recorded, so every run can be reproduced.
-    ``depth`` is the search depth and ``weights_a``/``weights_b`` the heuristic weights for
-    minimax/alphabeta players (used by ``tune.py``); ``time_limit`` makes alphabeta players use
-    iterative deepening (``depth`` then caps it; results then depend on machine speed).
+    ``depth`` is the search depth; ``time_limit`` makes alphabeta players use iterative deepening and gives mcts players
+    a time budget (``depth`` then caps alphabeta; results then depend on machine speed).
+    ``options_a``/``options_b`` are extra ``make_agent`` options for one side (e.g. ``weights``,
+    used by ``tune.py``) and override the shared ``depth``/``time_limit``.
     With ``opening=N`` each pair of games (2k, 2k+1) starts from the same N random moves, once with
     each side as Red, so deterministic agents still play varied, fair games (with an odd ``games``
     the last opening is played once).
@@ -154,12 +154,9 @@ def run_match(
     # A separate stream, so openings do not change the moves of random/greedy players.
     opening_rng = random.Random(f"opening-{seed}")
     result = MatchResult(kind_a, kind_b, games, seed, opening)
-    agent_a = _Measured(
-        make_agent(kind_a, rng=rng, depth=depth, weights=weights_a, time_limit=time_limit), result.metrics[0], clock
-    )
-    agent_b = _Measured(
-        make_agent(kind_b, rng=rng, depth=depth, weights=weights_b, time_limit=time_limit), result.metrics[1], clock
-    )
+    shared = {"depth": depth, "time_limit": time_limit}
+    agent_a = _Measured(make_agent(kind_a, rng=rng, **{**shared, **(options_a or {})}), result.metrics[0], clock)
+    agent_b = _Measured(make_agent(kind_b, rng=rng, **{**shared, **(options_b or {})}), result.metrics[1], clock)
 
     for game in range(games):
         a_is_red = game % 2 == 0

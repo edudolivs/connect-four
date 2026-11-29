@@ -1,0 +1,81 @@
+{
+  "meta": {
+    "name": "depth_vs_time",
+    "date": "2026-11-29T18:42:54",
+    "python": "3.13.7",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O"
+  },
+  "params": {
+    "positions": 20,
+    "budgets": [
+      0.05,
+      0.1,
+      0.2,
+      0.5,
+      1.0
+    ],
+    "seed": 600
+  },
+  "results": [
+    {
+      "agent": "alphabeta",
+      "budget": 0.05,
+      "avg_depth": 6.4,
+      "avg_nodes": 4014.55
+    },
+    {
+      "agent": "mcts",
+      "budget": 0.05,
+      "avg_depth": 5.5,
+      "avg_nodes": 1613.0
+    },
+    {
+      "agent": "alphabeta",
+      "budget": 0.1,
+      "avg_depth": 7.2,
+      "avg_nodes": 8169.7
+    },
+    {
+      "agent": "mcts",
+      "budget": 0.1,
+      "avg_depth": 6.3,
+      "avg_nodes": 3169.0
+    },
+    {
+      "agent": "alphabeta",
+      "budget": 0.2,
+      "avg_depth": 8.15,
+      "avg_nodes": 16737.5
+    },
+    {
+      "agent": "mcts",
+      "budget": 0.2,
+      "avg_depth": 7.05,
+      "avg_nodes": 6220.6
+    },
+    {
+      "agent": "alphabeta",
+      "budget": 0.5,
+      "avg_depth": 9.6,
+      "avg_nodes": 41788.85
+    },
+    {
+      "agent": "mcts",
+      "budget": 0.5,
+      "avg_depth": 8.35,
+      "avg_nodes": 15024.4
+    },
+    {
+      "agent": "alphabeta",
+      "budget": 1.0,
+      "avg_depth": 10.85,
+      "avg_nodes": 86421.4
+    },
+    {
+      "agent": "mcts",
+      "budget": 1.0,
+      "avg_depth": 9.45,
+      "avg_nodes": 28990.0
+    }
+  ]
+}

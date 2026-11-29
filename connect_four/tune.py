@@ -65,7 +65,7 @@ def tune(
                 candidate = replace(champion, **{name: value})
                 result = match_fn(
                     "alphabeta", "alphabeta", games, seed + trial, depth,
-                    opening=opening, weights_a=candidate, weights_b=champion,
+                    opening=opening, options_a={"weights": candidate}, options_b={"weights": champion},
                 )
                 trial += 1
                 score = score_of(result)

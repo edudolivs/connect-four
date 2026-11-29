@@ -95,7 +95,7 @@ def run_match_with_progress(
 ) -> MatchResult:
     """``run_match`` with a live progress bar and running score (A wins · B wins · draws).
 
-    ``match_options`` (``opening``, ``weights_a``, ``time_limit``, ...) go to ``run_match``.
+    ``match_options`` (``opening``, ``options_a``, ``time_limit``, ...) go to ``run_match``.
     """
     bar = ProgressBar(games, stream=stream)
 
