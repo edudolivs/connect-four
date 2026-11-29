@@ -23,6 +23,15 @@ VARIANT_LABELS = {
 }
 
 
+def _budget_axis(ax, budgets: list[float]) -> None:
+    """Log-scale time axis labelled with the budgets themselves (0,05 rather than 5×10⁻²)."""
+    from matplotlib.ticker import NullLocator
+
+    ax.set_xscale("log")
+    ax.xaxis.set_minor_locator(NullLocator())
+    ax.set_xticks(budgets, [f"{b:g}".replace(".", ",") for b in budgets])
+
+
 def _save(fig, path: Path) -> None:
     fig.tight_layout()
     fig.savefig(path, format="svg", metadata={"Date": None})
@@ -46,6 +55,7 @@ def search_cost(data: dict, out: Path) -> None:
 
 def depth_vs_time(data: dict, out: Path) -> None:
     import matplotlib.pyplot as plt
+    from matplotlib.ticker import FuncFormatter, LogLocator, NullFormatter
 
     fig, (left, right) = plt.subplots(1, 2, figsize=(9, 3.8))
     for agent, ax, key, ylabel, title in (
@@ -54,12 +64,15 @@ def depth_vs_time(data: dict, out: Path) -> None:
     ):
         rows = [r for r in data["results"] if r["agent"] == agent]
         ax.plot([r["budget"] for r in rows], [r[key] for r in rows], marker="o")
-        ax.set_xscale("log")
+        _budget_axis(ax, data["params"]["budgets"])
         ax.set_xlabel("Tempo por jogada (s)")
         ax.set_ylabel(ylabel)
         ax.set_title(title)
         ax.grid(True, alpha=0.3)
     right.set_yscale("log")
+    right.yaxis.set_major_locator(LogLocator(subs=(1, 2, 5)))
+    right.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}".replace(",", ".")))
+    right.yaxis.set_minor_formatter(NullFormatter())
     fig.suptitle("O que cada agente faz com o tempo disponível")
     _save(fig, out / "depth_vs_time.svg")
 
@@ -95,10 +108,10 @@ def time_ladder(data: dict, out: Path) -> None:
     fig, ax = plt.subplots(figsize=(6.5, 4))
     ax.errorbar(
         [r["budget"] for r in rows], [r["alphabeta_score"] for r in rows],
-        yerr=[r["stderr"] for r in rows], marker="o", capsize=4,
+        yerr=[r["stderr"] for r in rows], marker="o", capsize=4, label="Alfa-beta (± 1 erro padrão)",
     )
     ax.axhline(0.5, linestyle="--", color="gray", label="Igualdade (0,5)")
-    ax.set_xscale("log")
+    _budget_axis(ax, data["params"]["budgets"])
     ax.set_ylim(0, 1.05)
     ax.set_xlabel("Tempo por jogada (s)")
     ax.set_ylabel("Pontuação do alfa-beta contra o MCTS")
