@@ -26,7 +26,7 @@ python3 -m unittest -v                                    # run the test suite
 Agent kinds: `human`, `random`, `greedy`, `minimax`, `alphabeta`, `mcts` (`--depth` sets the search
 depth in plies for both search agents, default 4; `--time S` makes alphabeta use iterative deepening
 for S seconds per move, with `--depth` then an optional cap; `mcts` runs `--iterations N` rollouts
-per move (default 2000, about 0.1 s) or, with `--time`, until time is up (`--iterations` then an
+per move (default 2000, ≤0.1 s per move) or, with `--time`, until time is up (`--iterations` then an
 optional cap); `--delay` sets the pause between bot moves when watching). Batches alternate who
 plays Red, print wins/draws/losses per side plus avg/max time, avg search nodes and avg depth per
 move, and always report the seed so a run can be reproduced (not with `--time`: the depth reached
@@ -55,7 +55,7 @@ While a batch runs, a progress bar with ETA and running score is drawn on stderr
 7. Experiments, charts, report, and MCTS — done: `docs/report/README.md` (Portuguese) from versioned
    JSON. Each extra ply raises alpha-beta's score against the field (depth 7: 0.81); against MCTS at
    equal time alpha-beta has a slight, not decisive edge (0.575 pooled at 0.05–0.2 s, ≈2.4 std.
-   errors; even at 0.5 s). See `docs/superpowers/specs/2026-11-29-experiments-report-design.md`
+   errors; tied at 0.5 s, 0.506). See `docs/superpowers/specs/2026-11-29-experiments-report-design.md`
 8. Optional: validate the search against Pascal Pons' solver test positions.
 
 ## Architecture (doc section 4)

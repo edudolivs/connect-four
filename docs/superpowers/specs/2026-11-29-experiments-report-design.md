@@ -52,7 +52,7 @@ library (no dependency, ~150 lines of drawing code to maintain, plainer charts);
   player who moved into each node. A fresh tree for every move.
 - The move is the most visited child of the root.
 - `SearchResult` fields: `nodes` = iterations (rollouts), `depth` = deepest tree node below the root,
-  `score` = the root's estimated win rate for `player`, mapped linearly onto the heuristic's range
+  `score` = the chosen child's estimated win rate for `player`, mapped linearly onto the heuristic's range
   (win rate 1 → `WIN_SCORE`, 0.5 → 0).
 - The board is restored with `undo` after every iteration (no copies).
 - `MCTSAgent(name, iterations, time_limit, rng, clock)` keeps `last_result` for the batch metrics.
@@ -117,8 +117,8 @@ reproduce. Numbers come from the JSON files.
 
 All numbers are in `docs/report/data/*.json` (Apple Silicon Mac, `macOS-27.2.1-arm64`, Python
 3.13.7); the write-up is `docs/report/README.md`. Defaults as built: `search_cost` 20 positions,
-seed 500; `depth_vs_time` 20 positions, seed 600; `depth_ladder` 40 games per pair, seed 700 + pair;
-`time_ladder` 80 games per budget, seed 800 + budget (raised from 40, see below).
+seed 500; `depth_vs_time` 20 positions, seed 600; `depth_ladder` 40 games per pair, seed 700 + pair index;
+`time_ladder` 80 games per budget, seed 800 + budget index (raised from 40, see below).
 
 **MCTS.** A random rollout from the empty board averages ~21 plies, ~47 µs per iteration: ~2,150
 iterations per 0.1 s, so `--iterations` defaults to 2000 (about 0.1 s per move). On the mid-game
@@ -184,7 +184,9 @@ Time ladder, alpha-beta vs. MCTS at the same time per move (80 games per budget,
 **Reading.** Pruning, ordering and the table took a depth-6 search from 1.8 s (minimax) to 26 ms;
 each extra ply buys strength steadily up to depth 7. Against MCTS, alpha-beta has a slight edge at
 short budgets, not a decisive one: 1.3–1.5 standard errors per budget, 0.575 ± 0.031 pooled over the
-three short budgets (135–6–99 in 240 games, ≈2.4 standard errors), and even at 0.5 s.
+three short budgets (135–6–99 in 240 games, ≈2.4 standard errors; that grouping was chosen after
+seeing the data), tied at 0.5 s (0.506). Over all four budgets: 175–7–138 in 320 games, 0.558 ± 0.027
+(≈2.1 standard errors).
 
 **Run time.** Run 1 (all four experiments, `time_ladder` at 40 games) took 19 min 17 s. Run 2
 (`depth_vs_time` and `time_ladder` at 80 games, alone on the machine) took 26 min 30 s, of which

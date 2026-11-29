@@ -70,7 +70,7 @@ Na escala logarítmica, uma reta é crescimento exponencial, e a inclinação é
 - **Alfa-beta com ordenação:** ×3,2–3,9 por nível. 23× menos nós que o minimax na profundidade 6
   (61 ms em vez de 1,8 s), e a mesma resposta (há testes que conferem isso).
 - **Ordenação pelo centro:** sozinha divide os nós do alfa-beta por 1,8–2,3×.
-- **Aprofundamento + tabela:** ×2,0–2,9 por nível, caindo com a profundidade. Na profundidade 8,
+- **Aprofundamento + tabela:** ×2,0–2,9 por nível a partir da profundidade 4 (2,9 de 4 para 5; 2,0–2,5 daí em diante). Na profundidade 8,
   5,4× menos nós que o alfa-beta simples (123 ms em vez de 692 ms).
 
 Os ganhos variam bastante de um conjunto de posições para outro. As etapas anteriores mediram 33×
@@ -140,7 +140,7 @@ meio de jogo, semente 600), com orçamentos de 0,05 a 1 s por lance.
 | 1 s | 10,85 | 86.421 | 28.990 | 9,45 |
 
 O alfa-beta examina de 80 a 86 mil nós por segundo e ganha cerca de um nível de profundidade cada
-vez que o tempo dobra, o que bate com o fator de ~2–2,5 por nível do aprofundamento no
+vez que o tempo dobra, o que bate com o fator de ~2–2,5 por nível do aprofundamento (da profundidade 5 em diante) no
 `search_cost`. Com 1 s por lance ele enxerga quase 11 lances à frente. Um cuidado: as posições foram conferidas sem resultado forçado só até 8
 níveis; com 0,5–1 s a busca às vezes encontra uma vitória ou derrota forçada mais funda e para antes,
 o que puxa a média de profundidade um pouco para baixo.
@@ -178,8 +178,9 @@ erros padrão para 0,5 pode ser só sorte.
 
 **Leitura: vantagem leve do alfa-beta nos tempos curtos, não decisiva.** Em 0,05, 0,1 e 0,2 s o
 alfa-beta fica à frente por 1,3 a 1,5 erro padrão em cada orçamento. Somando os três (240 partidas,
-135–6–99) a pontuação é 0,575 ± 0,031, cerca de 2,4 erros padrão acima de 0,5. Em 0,5 s o confronto
-fica empatado (0,506). Não dá para dizer se o MCTS de fato melhora mais com tempo ou se é variação;
+135–6–99) a pontuação é 0,575 ± 0,031, cerca de 2,4 erros padrão acima de 0,5. Esse agrupamento foi escolhido depois de ver os dados. Em 0,5 s o confronto
+fica empatado (0,506); somando os quatro orçamentos (320 partidas, 175–7–138) a pontuação é
+0,558 ± 0,027, cerca de 2,1 erros padrão. Não dá para dizer se o MCTS de fato melhora mais com tempo ou se é variação;
 seriam necessárias bem mais partidas. Uma primeira rodada com 40 partidas por orçamento deu de 0,45 a
 0,575 (± 0,078), inconclusiva, e por isso o experimento passou a 80.
 

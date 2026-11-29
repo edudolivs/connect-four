@@ -39,6 +39,14 @@ class TestMenu(unittest.TestCase):
         out = run_menu(["2", "greedy", "2", "20", "q"])
         self.assertIn("greedy vs random: 20 games", out)
 
+    def test_batch_passes_iterations_to_mcts(self):
+        out = []
+        answers = iter(["2", "mcts", "random", "2", "q"])
+        Menu(input_fn=lambda _: next(answers), print_fn=out.append, color=False, delay=0, seed=0,
+             depth=2, iterations=50).run()
+        row = next(line for line in "\n".join(out).splitlines() if line.startswith("mcts ") and "ms" in line)
+        self.assertEqual(row.split()[-2], "50")  # avg nodes = iterations per move
+
     def test_batch_uses_same_numbers_as_single_game(self):
         out = run_menu(["2", "3", "3", "5", "q"])
         self.assertIn("greedy vs greedy: 5 games", out)
