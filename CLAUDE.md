@@ -26,8 +26,8 @@ seconds per move, with `--depth` then an optional cap; `--delay` sets the pause 
 when watching). Batches alternate who plays Red, print wins/draws/losses per side plus avg/max time,
 avg search nodes and avg depth per move, and always report the seed so a run can be reproduced
 (not with `--time`: the depth reached depends on machine speed).
-Search agents are deterministic: without `--opening N` a batch between two of them repeats the same
-two games. With it, each pair of games starts from the same N random moves, once per side
+Fixed-depth search agents are deterministic: without `--opening N` a batch between two of them
+repeats the same two games. With it, each pair of games starts from the same N random moves, once per side
 (even `--games`; at most 41 moves).
 While a batch runs, a progress bar with ETA and running score is drawn on stderr
 (only when it is a terminal; `connect_four/progress.py`, fed by `run_match(..., on_game=...)`).
@@ -43,10 +43,14 @@ While a batch runs, a progress bar with ETA and running score is drawn on stderr
    plain heuristic at depth 4 / 5 / 6, not significant, more nodes); kept random openings in
    batches (`--opening`) and `tune.py`. See `docs/superpowers/specs/2026-11-29-heuristic-design.md`
 6. Iterative deepening (time limit) and transposition table — done: exact bit key, table reused at the
-   same remaining depth only (scores still equal minimax's), `--time` for alphabeta. See
+   same remaining depth only (scores still equal minimax's), `--time` for alphabeta. Deepening plus
+   the table visits 12× fewer nodes than plain alpha-beta at depth 8; 1 s per move reaches depth 9.2
+   on average; 0.2 s per move beats depth 5 by 0.745. See
    `docs/superpowers/specs/2026-11-29-iterative-deepening-design.md`
-7. **Experiments, charts, and report** ← current step (optional: MCTS for comparison). Tournaments between search
-   agents need variety: use `--opening N` (deterministic agents replay the same two games without it).
+7. **Experiments, charts, and report** ← current step (optional: MCTS for comparison).
+   Tournaments between search agents need variety: use `--opening N` (fixed-depth agents replay
+   the same two games without it). `--time` applies to every alphabeta player in a batch, so
+   timed-vs-fixed comparisons need per-side limits in `run_match` (step 6 used a script).
 
 ## Architecture (doc section 4)
 
@@ -61,7 +65,7 @@ Keep responsibilities separate so algorithms can be swapped:
   (no significant gain, more nodes; see `docs/superpowers/specs/2026-11-29-heuristic-design.md`).
 - `Search` (`connect_four/search.py`): `minimax(board, depth, player, evaluate_fn)`,
   `alphabeta(..., ordered=True, table=None, stop=None)` and `iterative_deepening(board, player,
-  time_limit, max_depth=None, evaluate_fn, clock)` → `SearchResult(move, score, nodes, depth)`.
+  time_limit=None, max_depth=None, evaluate_fn, clock)` → `SearchResult(move, score, nodes, depth)`.
   Alpha-beta must return the same score as minimax (tested on random positions); without a table it
   also returns the same move, with one it may break ties differently. `ordered=False` tries columns
   left to right, to measure the ordering gain. The table (`dict` by `Board.key()`) reuses a score
@@ -77,8 +81,8 @@ Keep responsibilities separate so algorithms can be swapped:
   Bots take a `random.Random` for reproducibility; build them with `make_agent(kind, ..., weights=,
   time_limit=)` (`depth=None` means 4, or no cap for a timed alphabeta).
   New agents: add a class and register its kind in `KINDS`/`BOT_KINDS` and `make_agent`.
-- `Game` (`connect_four/game.py`): `run_game(red, yellow, on_move, opening)` (no I/O, used by batches/search experiments) and
-  `play_game` (on-screen wrapper).
+- `Game` (`connect_four/game.py`): `run_game(red, yellow, on_move, opening)` (no I/O, used by
+  batches/search experiments) and `play_game` (on-screen wrapper).
 - `Arena` (`connect_four/arena.py`): `run_match(kind_a, kind_b, games, seed, depth, opening=,
   weights_a=, weights_b=, time_limit=)` → `MatchResult` with outcomes, the openings used, and
   per-player `MoveMetrics` (moves, avg/max seconds, avg nodes, avg depth; agents are wrapped to time
@@ -95,12 +99,16 @@ Keep responsibilities separate so algorithms can be swapped:
 
 ## Conventions
 
+- **Simplicity is a requirement.** Measure new features; remove the ones without a clear, significant
+  gain (step 5's threat heuristic was dropped this way) and avoid options that only exist to
+  compare variants.
 - Python 3.10+, standard library only unless a dependency is clearly worth it.
 - Code and identifiers in English (the planning doc is in Portuguese).
 - Tests with stdlib `unittest` under `tests/`. Cover win detection in all four directions,
   full columns, and draws; add tests for every new agent/search feature.
 - Validate search correctness against known positions — Connect Four is solved (first player wins
   by playing the center); Pascal Pons' public solver is a good reference.
-- Metrics to track once search exists: win rate, nodes expanded, time per move, gains from
-  pruning and the transposition table.
+- Metrics (doc section 5): win rate, nodes expanded, time per move, depth reached, gains from
+  pruning and the transposition table. Batches report the per-move ones; record measured gains
+  in the step's spec. Use `--opening` for win rates between search agents.
 - Design docs go in `docs/superpowers/specs/`.
