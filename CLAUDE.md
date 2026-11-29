@@ -29,11 +29,13 @@ Search agents are deterministic: a batch between two of them repeats the same tw
 1. Board, rules, human vs. human — done (colored CLI game)
 2. Random and greedy agents — done, plus start menu and batch matches (start of the Arena)
 3. Minimax with fixed depth — done
-4. **Alpha-beta pruning and move ordering (center columns first)** ← current step
-   (8× fewer nodes than minimax at depth 4, 33× at depth 6, on mid-game positions)
-5. Refined heuristic
+4. Alpha-beta pruning and move ordering (center columns first) — done, plus per-move time/node
+   metrics in batches (8× fewer nodes than minimax at depth 4, 33× at depth 6, on mid-game positions)
+5. **Refined heuristic** ← current step (odd/even row threats; tune `Weights` with batches)
 6. Iterative deepening (time limit) and transposition table (Zobrist hash or bitboard key)
-7. Experiments, charts, and report (optional: MCTS for comparison)
+7. Experiments, charts, and report (optional: MCTS for comparison). Tournaments between search
+   agents need variety (random openings or random tie-breaks): deterministic agents replay the
+   same two games.
 
 ## Architecture (doc section 4)
 
