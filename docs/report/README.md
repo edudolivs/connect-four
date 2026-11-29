@@ -223,8 +223,8 @@ do limiar de 0,55 contra os iniciais).
   `depth_ladder`) se repetem exatamente a partir das sementes.
 - 40 partidas por par na escada de profundidade e 80 por orçamento contra o MCTS dão incertezas de
   ±0,05 a ±0,08 por confronto.
-- A busca ainda não foi validada contra o solver de Pascal Pons (as posições de teste dele precisam
-  ser baixadas); é o próximo passo natural.
+- A busca foi validada contra o minimax (mesmos valores em posições aleatórias), não contra um
+  solver exato como o de Pascal Pons.
 
 ## Como reproduzir
 

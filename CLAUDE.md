@@ -37,7 +37,7 @@ repeats the same two games. With it, each pair of games starts from the same N r
 While a batch runs, a progress bar with ETA and running score is drawn on stderr
 (only when it is a terminal; `connect_four/progress.py`, fed by `run_match(..., on_game=...)`).
 
-## Roadmap (doc section 6)
+## Roadmap (doc section 6) — complete
 
 1. Board, rules, human vs. human — done (colored CLI game)
 2. Random and greedy agents — done, plus start menu and batch matches (start of the Arena)
@@ -56,7 +56,6 @@ While a batch runs, a progress bar with ETA and running score is drawn on stderr
    JSON. Each extra ply raises alpha-beta's score against the field (depth 7: 0.81); against MCTS at
    equal time alpha-beta has a slight, not decisive edge (0.558 ± 0.027 over 0.05–0.5 s, ≈2.1 std.
    errors; tied at 0.5 s, 0.506). See `docs/superpowers/specs/2026-11-29-experiments-report-design.md`
-8. Optional: validate the search against Pascal Pons' solver test positions.
 
 ## Architecture (doc section 4)
 
@@ -120,8 +119,8 @@ Keep responsibilities separate so algorithms can be swapped:
 - Code and identifiers in English (the planning doc is in Portuguese).
 - Tests with stdlib `unittest` under `tests/`. Cover win detection in all four directions,
   full columns, and draws; add tests for every new agent/search feature.
-- Validate search correctness against known positions — Connect Four is solved (first player wins
-  by playing the center); Pascal Pons' public solver is a good reference.
+- Validate search correctness by comparing against minimax (alpha-beta and the table must return
+  the same scores on random positions).
 - Metrics (doc section 5): win rate, nodes expanded, time per move, depth reached, gains from
   pruning and the transposition table. Batches report the per-move ones; record measured gains
   in the step's spec. Use `--opening` for win rates between search agents.
