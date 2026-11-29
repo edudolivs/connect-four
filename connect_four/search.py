@@ -95,7 +95,8 @@ def alphabeta(
     finished position is stored by ``board.key()``. A stored score is reused only at the same
     remaining depth, so the score stays exactly minimax's; the stored best move (from any depth) is
     tried first. Ties between equally good moves may then be broken differently from minimax.
-    ``stop()`` is checked at every node; when it returns True the search raises ``SearchTimeout``
+    Scores are stored from ``player``'s point of view, so a table serves one player and one
+    ``evaluate_fn``. ``stop()`` is checked at every node; when it returns True the search raises ``SearchTimeout``
     (the board is restored on the way out).
     """
     if depth < 0:
@@ -194,6 +195,8 @@ def iterative_deepening(
     """
     if time_limit is not None and time_limit <= 0:
         raise ValueError("time_limit must be positive")
+    if max_depth is not None and max_depth < 1:
+        raise ValueError("max_depth must be at least 1")
     deadline = None if time_limit is None else clock() + time_limit
     limit = ROWS * COLS - board.moves_played
     if max_depth is not None:

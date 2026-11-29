@@ -129,9 +129,11 @@ class TestIterativeDeepening(unittest.TestCase):
         result = iterative_deepening(board, RED, time_limit=10**9, max_depth=3, clock=ticking_clock())
         self.assertGreater(result.nodes, alphabeta(board, 3, RED).nodes)
 
-    def test_time_limit_must_be_positive(self):
+    def test_limits_must_be_positive(self):
         with self.assertRaises(ValueError):
             iterative_deepening(Board(), RED, time_limit=0)
+        with self.assertRaises(ValueError):
+            iterative_deepening(Board(), RED, max_depth=0)
 
 
 if __name__ == "__main__":
