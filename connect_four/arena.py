@@ -10,6 +10,7 @@ from typing import Callable
 
 from .agents import BOT_KINDS, DEFAULT_DEPTH, Agent, make_agent
 from .board import RED, YELLOW, Board
+from .evaluate import DEFAULT_WEIGHTS, Weights
 from .game import run_game
 
 OUTCOMES = ("wins", "draws", "losses")
@@ -68,7 +69,12 @@ class MatchResult:
     kind_b: str
     games: int
     seed: int
+    opening: int = 0  # random moves played before the agents take over
+    label_a: str | None = None  # display names; default to the kinds
+    label_b: str | None = None
     total_moves: int = 0
+    # openings[k]: the moves shared by games 2k and 2k+1 (one with each side as Red).
+    openings: list[tuple[int, ...]] = field(default_factory=list)
     # stats[i][role] counts outcomes for player i (0 = A, 1 = B) when playing that role.
     stats: list[dict[str, Counter]] = field(
         default_factory=lambda: [{role: Counter() for role in ROLES} for _ in range(2)]
@@ -76,12 +82,31 @@ class MatchResult:
     # metrics[i]: time and search nodes per move for player i.
     metrics: list[MoveMetrics] = field(default_factory=lambda: [MoveMetrics(), MoveMetrics()])
 
+    @property
+    def labels(self) -> tuple[str, str]:
+        return (self.label_a or self.kind_a, self.label_b or self.kind_b)
+
     def totals(self, i: int) -> Counter:
         return self.stats[i]["red"] + self.stats[i]["yellow"]
 
     @property
     def avg_length(self) -> float:
         return self.total_moves / self.games if self.games else 0.0
+
+
+def random_opening(rng: random.Random, plies: int) -> tuple[int, ...]:
+    """``plies`` random legal moves that do not end the game."""
+    while True:
+        board = Board()
+        moves = []
+        for _ in range(plies):
+            col = rng.choice(board.legal_moves())
+            board.play(col)
+            moves.append(col)
+            if board.is_terminal():
+                break
+        if not board.is_terminal():
+            return tuple(moves)
 
 
 def run_match(
@@ -92,31 +117,45 @@ def run_match(
     depth: int = DEFAULT_DEPTH,
     on_game: Callable[[int, MatchResult], None] | None = None,
     clock: Callable[[], float] = time.perf_counter,
+    opening: int = 0,
+    weights_a: Weights = DEFAULT_WEIGHTS,
+    weights_b: Weights = DEFAULT_WEIGHTS,
+    label_a: str | None = None,
+    label_b: str | None = None,
 ) -> MatchResult:
     """Play ``games`` games between two bot kinds. A plays Red in even games, B in odd ones.
 
     Without a seed one is picked and recorded, so every run can be reproduced.
-    ``depth`` is the search depth for minimax/alphabeta players. ``on_game(done, result)`` runs
-    after each game with the number of games finished and the partial result (e.g. for a progress
-    bar). Each player's time per move (and search nodes, for search agents) goes in ``metrics``.
+    ``depth`` is the search depth and ``weights_a``/``weights_b`` the heuristic for minimax/alphabeta
+    players. With ``opening=N`` each pair of games (2k, 2k+1) starts from the same N random moves,
+    once with each side as Red, so deterministic agents still play varied, fair games.
+    ``on_game(done, result)`` runs after each game with the number of games finished and the
+    partial result (e.g. for a progress bar). Each player's time per move (and search nodes, for
+    search agents) goes in ``metrics``.
     """
     for kind in (kind_a, kind_b):
         if kind not in BOT_KINDS:
             raise ValueError(f"batch matches need bots ({', '.join(BOT_KINDS)}), got {kind!r}")
     if games < 1:
         raise ValueError("games must be at least 1")
+    if opening < 0:
+        raise ValueError("opening must be at least 0")
     if seed is None:
         seed = random.randrange(1_000_000)
 
     rng = random.Random(seed)
-    result = MatchResult(kind_a, kind_b, games, seed)
-    agent_a = _Measured(make_agent(kind_a, rng=rng, depth=depth), result.metrics[0], clock)
-    agent_b = _Measured(make_agent(kind_b, rng=rng, depth=depth), result.metrics[1], clock)
+    # A separate stream, so openings do not change the moves of random/greedy players.
+    opening_rng = random.Random(f"opening-{seed}")
+    result = MatchResult(kind_a, kind_b, games, seed, opening, label_a, label_b)
+    agent_a = _Measured(make_agent(kind_a, rng=rng, depth=depth, weights=weights_a), result.metrics[0], clock)
+    agent_b = _Measured(make_agent(kind_b, rng=rng, depth=depth, weights=weights_b), result.metrics[1], clock)
 
     for game in range(games):
         a_is_red = game % 2 == 0
+        if a_is_red:
+            result.openings.append(random_opening(opening_rng, opening))
         red, yellow = (agent_a, agent_b) if a_is_red else (agent_b, agent_a)
-        board = run_game(red, yellow)
+        board = run_game(red, yellow, opening=result.openings[-1])
         result.total_moves += board.moves_played
         winner = board.winner()
         for i in (0, 1):
@@ -133,7 +172,7 @@ def run_match(
 
 
 def format_result(result: MatchResult) -> str:
-    names = [result.kind_a, result.kind_b]
+    names = list(result.labels)
     if names[0] == names[1]:
         names = [f"{names[0]} (A)", f"{names[1]} (B)"]
     width = max(12, *(len(n) + 2 for n in names))
@@ -144,9 +183,10 @@ def format_result(result: MatchResult) -> str:
         rate = f"{100 * counts['wins'] / total:>7.1f}%" if pct and total else ""
         return f"{label:<{width}}{cells}{rate}".rstrip()
 
+    opening = f"{result.opening} random opening moves, " if result.opening else ""
     lines = [
-        f"{result.kind_a} vs {result.kind_b}: {result.games} game{'s' if result.games != 1 else ''}, "
-        f"sides alternate, seed {result.seed}",
+        f"{result.labels[0]} vs {result.labels[1]}: {result.games} game{'s' if result.games != 1 else ''}, "
+        f"sides alternate, {opening}seed {result.seed}",
         f"{'':<{width}}{'wins':>8}{'draws':>8}{'losses':>8}{'win%':>8}",
     ]
     for i, name in enumerate(names):

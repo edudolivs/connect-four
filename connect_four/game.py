@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from typing import Callable
+from typing import Callable, Iterable
 
 from .agents import Agent
 from .board import RED, YELLOW, Board
@@ -14,9 +14,17 @@ CLEAR = "\x1b[2J\x1b[H"
 MoveHook = Callable[[Board, int, int], None]
 
 
-def run_game(red: Agent, yellow: Agent, on_move: MoveHook | None = None) -> Board:
-    """Play one game without any I/O. ``on_move(board, player, col)`` runs after each move."""
+def run_game(
+    red: Agent, yellow: Agent, on_move: MoveHook | None = None, opening: Iterable[int] = ()
+) -> Board:
+    """Play one game without any I/O. ``on_move(board, player, col)`` runs after each agent move.
+
+    The ``opening`` columns are played first, before the agents take over (used by batches to give
+    deterministic agents varied games).
+    """
     board = Board()
+    for col in opening:
+        board.play(col)
     agents = {RED: red, YELLOW: yellow}
     while not board.is_terminal():
         player = board.current_player
