@@ -27,14 +27,16 @@ class MoveMetrics:
     seconds: float = 0.0
     max_seconds: float = 0.0
     nodes: int = 0
+    depth: int = 0  # sum of the depths searched (iterative deepening: depth completed)
     searched: bool = False  # True when the agent reports search nodes (minimax, alphabeta)
 
-    def record(self, seconds: float, nodes: int | None) -> None:
+    def record(self, seconds: float, nodes: int | None, depth: int = 0) -> None:
         self.moves += 1
         self.seconds += seconds
         self.max_seconds = max(self.max_seconds, seconds)
         if nodes is not None:
             self.nodes += nodes
+            self.depth += depth
             self.searched = True
 
     @property
@@ -44,6 +46,10 @@ class MoveMetrics:
     @property
     def avg_nodes(self) -> float:
         return self.nodes / self.moves if self.moves else 0.0
+
+    @property
+    def avg_depth(self) -> float:
+        return self.depth / self.moves if self.moves else 0.0
 
 
 class _Measured:
@@ -61,7 +67,10 @@ class _Measured:
         col = self._agent.choose_move(board)
         elapsed = self._clock() - start
         last = getattr(self._agent, "last_result", None)
-        self._metrics.record(elapsed, last.nodes if last is not None else None)
+        if last is None:
+            self._metrics.record(elapsed, None)
+        else:
+            self._metrics.record(elapsed, last.nodes, last.depth)
         return col
 
 
@@ -110,18 +119,20 @@ def run_match(
     kind_b: str,
     games: int,
     seed: int | None = None,
-    depth: int = DEFAULT_DEPTH,
+    depth: int | None = DEFAULT_DEPTH,
     on_game: Callable[[int, MatchResult], None] | None = None,
     clock: Callable[[], float] = time.perf_counter,
     opening: int = 0,
     weights_a: Weights = DEFAULT_WEIGHTS,
     weights_b: Weights = DEFAULT_WEIGHTS,
+    time_limit: float | None = None,
 ) -> MatchResult:
     """Play ``games`` games between two bot kinds. A plays Red in even games, B in odd ones.
 
     Without a seed one is picked and recorded, so every run can be reproduced.
     ``depth`` is the search depth and ``weights_a``/``weights_b`` the heuristic weights for
-    minimax/alphabeta players (used by ``tune.py``). With ``opening=N`` each pair of games
+    minimax/alphabeta players (used by ``tune.py``); ``time_limit`` makes alphabeta players use
+    iterative deepening (``depth`` then caps it; results then depend on machine speed). With ``opening=N`` each pair of games
     (2k, 2k+1) starts from the same N random moves, once with each side as Red, so deterministic
     agents still play varied, fair games (with an odd ``games`` the last opening is played once).
     ``on_game(done, result)`` runs after each game with the number of games finished and the
@@ -142,8 +153,12 @@ def run_match(
     # A separate stream, so openings do not change the moves of random/greedy players.
     opening_rng = random.Random(f"opening-{seed}")
     result = MatchResult(kind_a, kind_b, games, seed, opening)
-    agent_a = _Measured(make_agent(kind_a, rng=rng, depth=depth, weights=weights_a), result.metrics[0], clock)
-    agent_b = _Measured(make_agent(kind_b, rng=rng, depth=depth, weights=weights_b), result.metrics[1], clock)
+    agent_a = _Measured(
+        make_agent(kind_a, rng=rng, depth=depth, weights=weights_a, time_limit=time_limit), result.metrics[0], clock
+    )
+    agent_b = _Measured(
+        make_agent(kind_b, rng=rng, depth=depth, weights=weights_b, time_limit=time_limit), result.metrics[1], clock
+    )
 
     for game in range(games):
         a_is_red = game % 2 == 0
@@ -191,11 +206,12 @@ def format_result(result: MatchResult) -> str:
     after = f" after the {result.opening}-move opening" if result.opening else ""
     lines.append(f"avg length: {result.avg_length:.1f} moves{after}")
     lines.append("")
-    lines.append(f"{'per move':<{width}}{'avg time':>11}{'max time':>11}{'avg nodes':>12}")
+    lines.append(f"{'per move':<{width}}{'avg time':>11}{'max time':>11}{'avg nodes':>12}{'avg depth':>11}")
     for name, m in zip(names, result.metrics):
         nodes = f"{m.avg_nodes:,.0f}" if m.searched else "-"
+        depth = f"{m.avg_depth:.1f}" if m.searched else "-"
         lines.append(
-            f"{name:<{width}}{format_ms(m.avg_seconds):>11}{format_ms(m.max_seconds):>11}{nodes:>12}"
+            f"{name:<{width}}{format_ms(m.avg_seconds):>11}{format_ms(m.max_seconds):>11}{nodes:>12}{depth:>11}"
         )
     return "\n".join(lines)
 

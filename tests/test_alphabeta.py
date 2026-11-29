@@ -1,7 +1,8 @@
+import itertools
 import random
 import unittest
 
-from connect_four.agents import AlphaBetaAgent, MinimaxAgent, make_agent
+from connect_four.agents import DEFAULT_DEPTH, AlphaBetaAgent, MinimaxAgent, make_agent
 from connect_four.arena import format_result, run_match
 from connect_four.board import RED, YELLOW, Board
 from connect_four.search import WIN_SCORE, SearchTimeout, alphabeta, minimax
@@ -149,6 +150,38 @@ class TestAlphaBetaAgent(unittest.TestCase):
             AlphaBetaAgent(depth=0)
 
 
+class TestTimedAgent(unittest.TestCase):
+    def test_fixed_depth_agent_reports_its_depth(self):
+        agent = AlphaBetaAgent(depth=3)
+        agent.choose_move(board_from_moves([3, 2, 3, 3, 4, 2]))
+        self.assertEqual(agent.last_result.depth, 3)
+
+    def test_time_limit_switches_to_iterative_deepening(self):
+        ticks = itertools.count()
+        agent = AlphaBetaAgent(depth=None, time_limit=500, clock=lambda: next(ticks))
+        board = board_from_moves([3, 2, 3, 3, 4, 2])
+        self.assertIn(agent.choose_move(board), board.legal_moves())
+        self.assertGreater(agent.last_result.depth, 1)
+
+    def test_depth_caps_iterative_deepening(self):
+        agent = AlphaBetaAgent(depth=2, time_limit=10**9, clock=itertools.count().__next__)
+        agent.choose_move(board_from_moves([3, 2, 3, 3, 4, 2]))
+        self.assertEqual(agent.last_result.depth, 2)
+
+    def test_needs_a_depth_or_a_time_limit(self):
+        with self.assertRaises(ValueError):
+            AlphaBetaAgent(depth=None)
+        with self.assertRaises(ValueError):
+            AlphaBetaAgent(time_limit=0)
+
+    def test_make_agent_with_time(self):
+        agent = make_agent("alphabeta", depth=None, time_limit=0.5)
+        self.assertEqual((agent.depth, agent.time_limit), (None, 0.5))
+        self.assertEqual(make_agent("alphabeta", depth=6, time_limit=0.5).depth, 6)
+        self.assertEqual(make_agent("alphabeta", depth=None).depth, DEFAULT_DEPTH)
+        self.assertEqual(make_agent("minimax", depth=None, time_limit=0.5).depth, DEFAULT_DEPTH)
+
+
 class TestMatchMetrics(unittest.TestCase):
     def test_moves_time_and_nodes_are_recorded(self):
         result = run_match("alphabeta", "greedy", 4, seed=1, depth=2)
@@ -174,6 +207,12 @@ class TestMatchMetrics(unittest.TestCase):
         self.assertEqual(result.totals(0)["wins"], result.totals(1)["wins"])
         ab, mm = result.metrics
         self.assertLess(ab.avg_nodes, mm.avg_nodes)
+
+    def test_depth_is_recorded(self):
+        result = run_match("alphabeta", "greedy", 2, seed=1, depth=None, time_limit=0.01)
+        self.assertGreaterEqual(result.metrics[0].avg_depth, 1)
+        self.assertIn("avg depth", format_result(result))
+        self.assertEqual(run_match("minimax", "random", 1, seed=1, depth=2).metrics[0].avg_depth, 2)
 
     def test_format_shows_metrics(self):
         text = format_result(run_match("alphabeta", "random", 2, seed=1, depth=2))

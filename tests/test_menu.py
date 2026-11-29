@@ -116,6 +116,16 @@ class TestCommandLine(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("--opening must be between 0 and 41", err)
 
+    def test_timed_batch(self):
+        code, out, _ = self.run_main(["--red", "alphabeta", "--yellow", "random", "--games", "2", "--time", "0.01", "--seed", "1"])
+        self.assertEqual(code, 0)
+        self.assertIn("avg depth", out)
+
+    def test_time_must_be_positive(self):
+        code, _, err = self.run_main(["--red", "alphabeta", "--yellow", "random", "--time", "0"])
+        self.assertEqual(code, 2)
+        self.assertIn("--time must be positive", err)
+
     def test_opening_is_for_batches(self):
         code, _, err = self.run_main(["--red", "greedy", "--yellow", "random", "--opening", "2"])
         self.assertEqual(code, 2)

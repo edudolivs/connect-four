@@ -31,7 +31,8 @@ class Menu:
         delay: float = 0.6,
         seed: int | None = None,
         sleep_fn: Callable[[float], None] = time.sleep,
-        depth: int = DEFAULT_DEPTH,
+        depth: int | None = DEFAULT_DEPTH,
+        time_limit: float | None = None,
     ) -> None:
         self._input = input_fn
         self._print = print_fn
@@ -41,6 +42,7 @@ class Menu:
         self._rng = random.Random(seed)
         self._sleep = sleep_fn
         self._depth = depth
+        self._time_limit = time_limit
 
     def run(self) -> None:
         while True:
@@ -70,12 +72,16 @@ class Menu:
         searching = kind_a in SEARCH_KINDS or kind_b in SEARCH_KINDS
         opening = self._ask_int("Random opening moves", 0, minimum=0, maximum=MAX_OPENING) if searching else 0
         self._print("")
-        result = run_match_with_progress(kind_a, kind_b, games, self._seed, self._depth, opening=opening)
+        result = run_match_with_progress(
+            kind_a, kind_b, games, self._seed, self._depth, opening=opening, time_limit=self._time_limit
+        )
         self._print(format_result(result))
 
     def _agent(self, kind: str, player: int):
         name = player_name(player, self._color) if kind == "human" else None
-        return make_agent(kind, name, self._rng, self._input, self._print, self._depth)
+        return make_agent(
+            kind, name, self._rng, self._input, self._print, self._depth, time_limit=self._time_limit
+        )
 
     def _ask_kind(self, label: str, kinds: tuple[str, ...]) -> str:
         # Numbers follow KINDS everywhere, so "3" is always greedy, whichever list is shown.
