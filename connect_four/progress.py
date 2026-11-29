@@ -91,8 +91,12 @@ def run_match_with_progress(
     seed: int | None = None,
     depth: int = DEFAULT_DEPTH,
     stream: TextIO | None = None,
+    **match_options,
 ) -> MatchResult:
-    """``run_match`` with a live progress bar and running score (A wins · B wins · draws)."""
+    """``run_match`` with a live progress bar and running score (A wins · B wins · draws).
+
+    ``match_options`` (``opening``, ``weights_a``, ``label_a``, ...) go to ``run_match``.
+    """
     bar = ProgressBar(games, stream=stream)
 
     def on_game(done: int, result: MatchResult) -> None:
@@ -100,6 +104,6 @@ def run_match_with_progress(
         bar.update(done, f"A {a['wins']} · B {b['wins']} · draws {a['draws']}")
 
     try:
-        return run_match(kind_a, kind_b, games, seed, depth, on_game=on_game)
+        return run_match(kind_a, kind_b, games, seed, depth, on_game=on_game, **match_options)
     finally:
         bar.close()

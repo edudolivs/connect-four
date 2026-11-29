@@ -6,10 +6,17 @@ from connect_four.__main__ import main
 from connect_four.menu import Menu
 
 
-def run_menu(answers, seed=0):
+def run_menu(answers, seed=0, depth=2, prompts=None):
+    """Run the menu on scripted answers; returns what it printed. Prompts go to ``prompts``."""
     out = []
     it = iter(answers)
-    Menu(input_fn=lambda _prompt: next(it), print_fn=out.append, color=False, delay=0, seed=seed).run()
+
+    def answer(prompt):
+        if prompts is not None:
+            prompts.append(prompt)
+        return next(it)
+
+    Menu(input_fn=answer, print_fn=out.append, color=False, delay=0, seed=seed, depth=depth).run()
     return "\n".join(out)
 
 
@@ -49,6 +56,22 @@ class TestMenu(unittest.TestCase):
         self.assertEqual(out.count("Please type a whole number of at least 1."), 2)
         self.assertIn("random vs greedy: 1 game,", out)
 
+    def test_search_batch_asks_for_random_opening(self):
+        prompts = []
+        out = run_menu(["2", "5", "5", "4", "2", "q"], prompts=prompts)
+        self.assertIn("alphabeta vs alphabeta: 4 games, sides alternate, 2 random opening moves", out)
+        self.assertIn("Random opening moves [0]: ", prompts)
+
+    def test_menu_refuses_too_long_opening(self):
+        out = run_menu(["2", "5", "2", "2", "42", "1", "q"])
+        self.assertIn("Please type a whole number from 0 to 41.", out)
+        self.assertIn("1 random opening moves", out)
+
+    def test_bot_batch_without_search_skips_opening(self):
+        prompts = []
+        run_menu(["2", "greedy", "2", "4", "q"], prompts=prompts)
+        self.assertFalse(any("opening" in p for p in prompts))
+
 
 class TestCommandLine(unittest.TestCase):
     def run_main(self, argv):
@@ -80,6 +103,25 @@ class TestCommandLine(unittest.TestCase):
         )
         self.assertEqual(code, 0)
         self.assertIn("minimax vs random: 2 games", out)
+
+    def test_search_batch_with_opening(self):
+        code, out, _ = self.run_main(
+            ["--red", "alphabeta", "--yellow", "alphabeta", "--games", "4", "--opening", "2", "--seed", "1", "--depth", "2"]
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("alphabeta vs alphabeta: 4 games, sides alternate, 2 random opening moves, seed 1", out)
+
+    def test_opening_above_the_maximum_is_refused(self):
+        code, _, err = self.run_main(["--red", "random", "--yellow", "random", "--games", "2", "--opening", "42"])
+        self.assertEqual(code, 2)
+        self.assertIn("--opening must be between 0 and 41", err)
+
+    def test_opening_is_for_batches(self):
+        code, _, err = self.run_main(["--red", "greedy", "--yellow", "random", "--opening", "2"])
+        self.assertEqual(code, 2)
+        self.assertIn("--opening only applies to batches", err)
+        code, _, err = self.run_main(["--red", "greedy", "--yellow", "random", "--games", "2", "--opening", "-1"])
+        self.assertEqual(code, 2)
 
     def test_rejects_depth_below_one(self):
         code, _, err = self.run_main(["--red", "minimax", "--yellow", "random", "--depth", "0"])

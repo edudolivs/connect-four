@@ -4,8 +4,9 @@ Examples:
     python3 -m connect_four                                  # menu
     python3 -m connect_four --red human --yellow greedy      # single game
     python3 -m connect_four --red greedy --yellow random --games 1000 --seed 42   # batch
-    python3 -m connect_four --red human --yellow minimax --depth 4  # play against minimax
+    python3 -m connect_four --red human --yellow alphabeta --depth 7     # play against alpha-beta
     python3 -m connect_four --red alphabeta --yellow minimax --games 20 --depth 5  # compare search
+    python3 -m connect_four --red alphabeta --yellow alphabeta --games 200 --opening 4  # varied games
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ import random
 import sys
 
 from .agents import BOT_KINDS, DEFAULT_DEPTH, KINDS, make_agent
-from .arena import format_result
+from .arena import MAX_OPENING, format_result
 from .board import RED, YELLOW
 from .game import play_game
 from .menu import Menu
@@ -36,6 +37,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--depth", type=int, default=DEFAULT_DEPTH,
         help=f"search depth in plies for minimax/alphabeta players (default {DEFAULT_DEPTH})",
     )
+    parser.add_argument(
+        "--opening", type=int, default=0,
+        help="batches: random moves played before the bots take over; each opening is played once "
+        "per side when --games is even (default 0)",
+    )
     parser.add_argument("--delay", type=float, default=0.6, help="seconds between moves when watching bots (default 0.6)")
     return parser
 
@@ -47,6 +53,10 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.depth < 1:
         parser.error("--depth must be at least 1")
+    if not 0 <= args.opening <= MAX_OPENING:
+        parser.error(f"--opening must be between 0 and {MAX_OPENING}")
+    if args.opening and args.games is None:
+        parser.error("--opening only applies to batches (--games)")
     if args.games is not None:
         if args.games < 1:
             parser.error("--games must be at least 1")
@@ -55,7 +65,10 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.games is not None:
-            print(format_result(run_match_with_progress(args.red, args.yellow, args.games, args.seed, args.depth)))
+            result = run_match_with_progress(
+                args.red, args.yellow, args.games, args.seed, args.depth, opening=args.opening
+            )
+            print(format_result(result))
         elif args.red or args.yellow:
             rng = random.Random(args.seed)
 

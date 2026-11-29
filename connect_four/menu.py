@@ -6,8 +6,8 @@ import random
 import time
 from typing import Callable
 
-from .agents import BOT_KINDS, DEFAULT_DEPTH, KINDS, make_agent
-from .arena import format_result
+from .agents import BOT_KINDS, DEFAULT_DEPTH, KINDS, SEARCH_KINDS, make_agent
+from .arena import MAX_OPENING, format_result
 from .board import RED, YELLOW
 from .game import play_game
 from .progress import run_match_with_progress
@@ -66,8 +66,12 @@ class Menu:
         kind_a = self._ask_kind("Bot A", BOT_KINDS)
         kind_b = self._ask_kind("Bot B", BOT_KINDS)
         games = self._ask_int("Number of games", DEFAULT_GAMES)
+        # Random openings only matter for deterministic (search) players.
+        searching = kind_a in SEARCH_KINDS or kind_b in SEARCH_KINDS
+        opening = self._ask_int("Random opening moves", 0, minimum=0, maximum=MAX_OPENING) if searching else 0
         self._print("")
-        self._print(format_result(run_match_with_progress(kind_a, kind_b, games, self._seed, self._depth)))
+        result = run_match_with_progress(kind_a, kind_b, games, self._seed, self._depth, opening=opening)
+        self._print(format_result(result))
 
     def _agent(self, kind: str, player: int):
         name = player_name(player, self._color) if kind == "human" else None
@@ -85,11 +89,12 @@ class Menu:
                 return answer
             self._print(f"Please choose one of: {options}.")
 
-    def _ask_int(self, label: str, default: int) -> int:
+    def _ask_int(self, label: str, default: int, minimum: int = 1, maximum: int | None = None) -> int:
         while True:
             answer = self._input(f"{label} [{default}]: ").strip()
             if not answer:
                 return default
-            if answer.isdigit() and int(answer) >= 1:
+            if answer.isdigit() and int(answer) >= minimum and (maximum is None or int(answer) <= maximum):
                 return int(answer)
-            self._print("Please type a whole number of at least 1.")
+            limit = f"from {minimum} to {maximum}" if maximum is not None else f"of at least {minimum}"
+            self._print(f"Please type a whole number {limit}.")

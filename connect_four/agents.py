@@ -141,8 +141,12 @@ def make_agent(
     input_fn: Callable[[str], str] = input,
     print_fn: Callable[[str], None] = print,
     depth: int = DEFAULT_DEPTH,
+    weights: Weights = DEFAULT_WEIGHTS,
 ) -> Agent:
-    """Build an agent by kind: ``human``, ``random``, ``greedy``, ``minimax`` or ``alphabeta``."""
+    """Build an agent by kind: ``human``, ``random``, ``greedy``, ``minimax`` or ``alphabeta``.
+
+    ``depth`` and ``weights`` (heuristic weights) only matter for the search kinds.
+    """
     label = name or kind.capitalize()
     if kind == "human":
         return HumanAgent(label, input_fn, print_fn)
@@ -151,7 +155,7 @@ def make_agent(
     if kind == "greedy":
         return GreedyAgent(label, rng)
     if kind == "minimax":
-        return MinimaxAgent(label, depth)
+        return MinimaxAgent(label, depth, weights)
     if kind == "alphabeta":
-        return AlphaBetaAgent(name or "AlphaBeta", depth)
+        return AlphaBetaAgent(name or "AlphaBeta", depth, weights)
     raise ValueError(f"unknown agent kind: {kind!r} (expected one of {', '.join(KINDS)})")
