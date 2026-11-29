@@ -10,10 +10,10 @@ https://claude.ai/artifact/XirPuwNYULC7nnfWGbtR49 (read it through the Claude Do
 ```bash
 python3 -m connect_four                                   # menu: play/watch a game or run a batch
 python3 -m connect_four --red human --yellow greedy       # single game, skips the menu
-python3 -m connect_four --red human --yellow alphabeta --yellow-heuristic refined --depth 7  # vs the search agent
+python3 -m connect_four --red human --yellow alphabeta --depth 7 # play against the search agent
 python3 -m connect_four --red greedy --yellow random --games 1000 --seed 42   # batch of bot games
-python3 -m connect_four --red alphabeta --red-heuristic refined --yellow alphabeta \
-    --yellow-heuristic baseline --games 200 --opening 4 --depth 4             # compare heuristics
+python3 -m connect_four --red alphabeta --yellow minimax --games 10 --depth 5  # compare search cost
+python3 -m connect_four --red alphabeta --yellow alphabeta --games 200 --opening 4  # varied games
 python3 -m connect_four.tune --depth 4 --games 200 --opening 4 --seed 1000    # tune Weights
 NO_COLOR=1 python3 -m connect_four                        # without ANSI colors
 python3 -m unittest -v                                    # run the test suite
@@ -21,9 +21,7 @@ python3 -m unittest -v                                    # run the test suite
 
 Agent kinds: `human`, `random`, `greedy`, `minimax`, `alphabeta` (`--depth` sets the search depth in
 plies for both search agents, default 4; `--delay` sets the pause between bot moves when watching).
-Search agents always need an explicit heuristic (`baseline` or `refined`): `--red-heuristic` /
-`--yellow-heuristic` on the CLI (required for search sides, rejected for others), a question in the
-menu. Batches alternate who plays Red, print wins/draws/losses per side plus avg/max time and avg
+Batches alternate who plays Red, print wins/draws/losses per side plus avg/max time and avg
 search nodes per move, and always report the seed so a run can be reproduced.
 Search agents are deterministic: without `--opening N` a batch between two of them repeats the same
 two games. With it, each pair of games starts from the same N random moves, once per side.
@@ -37,12 +35,11 @@ While a batch runs, a progress bar with ETA and running score is drawn on stderr
 3. Minimax with fixed depth — done
 4. Alpha-beta pruning and move ordering (center columns first) — done, plus per-move time/node
    metrics in batches (8× fewer nodes than minimax at depth 4, 33× at depth 6, on mid-game positions)
-5. Refined heuristic — done: odd/even row threats with cancellation, `baseline`/`refined` presets,
-   random openings in batches, `tune.py`. Tuning kept the starting weights; refined vs baseline
-   scores 0.50 / 0.53 / 0.55 at depth 4 / 5 / 6 (not yet significant; see
-   `docs/superpowers/specs/2026-11-29-heuristic-design.md`)
+5. Refined heuristic — done: odd/even row threats tried and removed (score 0.50 / 0.53 / 0.55 vs the
+   plain heuristic at depth 4 / 5 / 6, not significant, more nodes); kept random openings in
+   batches (`--opening`) and `tune.py`. See `docs/superpowers/specs/2026-11-29-heuristic-design.md`
 6. **Iterative deepening (time limit) and transposition table** ← current step (Zobrist hash or
-   bitboard key); re-measure refined vs baseline at greater depth
+   bitboard key)
 7. Experiments, charts, and report (optional: MCTS for comparison). Tournaments between search
    agents need variety: use `--opening N` (deterministic agents replay the same two games without it).
 
@@ -53,11 +50,9 @@ Keep responsibilities separate so algorithms can be swapped:
 - `Board` / State (`connect_four/board.py`): representation, legal moves, play/undo, win check.
   Pure logic, **no I/O**. Plain 6×7 grid for now; may move to bitboards (two 64-bit ints) for speed.
 - `Evaluator` (`connect_four/evaluate.py`): heuristic for non-terminal states — 4-cell windows with 2–3 own
-  pieces, center-column bonus, opponent three penalty, and odd/even row threats (empty cell that
-  completes four, not playable yet, not under an opponent threat in the same column; Red's good rows
-  are 1/3/5 from the bottom, Yellow's 2/4/6; `threats(board)` lists them). **Keep weights as
-  parameters** (`Weights`); named presets in `HEURISTICS`: `baseline` (step 3 heuristic, threat
-  terms 0) and `refined` (tuned, also `DEFAULT_WEIGHTS`). Tuning: `connect_four/tune.py`.
+  pieces, center-column bonus, opponent threat penalty. **Keep weights as parameters** (`Weights`);
+  tune them with `connect_four/tune.py`. Odd/even row threats were tried in step 5 and removed
+  (no significant gain, more nodes; see `docs/superpowers/specs/2026-11-29-heuristic-design.md`).
 - `Search` (`connect_four/search.py`): `minimax(board, depth, player, evaluate_fn)` and
   `alphabeta(..., ordered=True)` → `SearchResult(move, score, nodes)`. Alpha-beta must return the
   same move and score as minimax (tested on random positions); `ordered=False` tries columns left to
@@ -67,8 +62,7 @@ Keep responsibilities separate so algorithms can be swapped:
   `RandomAgent`, `GreedyAgent` (win → block → avoid giving the opponent a win on top → random),
   `MinimaxAgent(depth, weights)` (keeps `last_result` for metrics) and `AlphaBetaAgent` (subclass
   that only swaps the `search` function).
-  Bots take a `random.Random` for reproducibility; build them with `make_agent(kind, ..., weights=)`
-  (`heuristic_weights(name)` maps a heuristic name to `Weights`, `agent_label` gives `alphabeta[refined]`).
+  Bots take a `random.Random` for reproducibility; build them with `make_agent(kind, ..., weights=)`.
   New agents: add a class and register its kind in `KINDS`/`BOT_KINDS` and `make_agent`.
 - `Game` (`connect_four/game.py`): `run_game(red, yellow, on_move, opening)` (no I/O, used by batches/search experiments) and
   `play_game` (on-screen wrapper).

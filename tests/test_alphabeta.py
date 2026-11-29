@@ -4,7 +4,6 @@ import unittest
 from connect_four.agents import AlphaBetaAgent, MinimaxAgent, make_agent
 from connect_four.arena import format_result, run_match
 from connect_four.board import RED, YELLOW, Board
-from connect_four.evaluate import HEURISTICS, evaluate
 from connect_four.search import WIN_SCORE, alphabeta, minimax
 
 
@@ -41,15 +40,6 @@ class TestAlphaBetaMatchesMinimax(unittest.TestCase):
                         pruned = alphabeta(board, depth, player)
                         self.assertEqual((pruned.move, pruned.score), (full.move, full.score))
                         self.assertLessEqual(pruned.nodes, full.nodes)
-
-    def test_same_move_and_score_with_each_heuristic(self):
-        for name, weights in HEURISTICS.items():
-            fn = lambda b, p, w=weights: evaluate(b, p, w)
-            for i, board in enumerate(random_positions(15, seed=4)):
-                with self.subTest(heuristic=name, position=i):
-                    full = minimax(board, 3, board.current_player, fn)
-                    pruned = alphabeta(board, 3, board.current_player, fn)
-                    self.assertEqual((pruned.move, pruned.score), (full.move, full.score))
 
     def test_same_score_from_the_other_side(self):
         # Searching for the player NOT to move (minimizing at the root) must agree too.

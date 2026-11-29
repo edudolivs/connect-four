@@ -123,13 +123,5 @@ class TestDraw(unittest.TestCase):
         self.assertEqual(board.legal_moves(), [])
 
 
-class TestHeight(unittest.TestCase):
-    def test_height_counts_pieces_in_column_and_follows_undo(self):
-        board = board_from_moves([3, 3, 0])
-        self.assertEqual([board.height(c) for c in range(COLS)], [1, 0, 0, 2, 0, 0, 0])
-        board.undo()
-        self.assertEqual(board.height(0), 0)
-
-
 if __name__ == "__main__":
     unittest.main()

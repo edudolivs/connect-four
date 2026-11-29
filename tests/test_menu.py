@@ -56,24 +56,16 @@ class TestMenu(unittest.TestCase):
         self.assertEqual(out.count("Please type a whole number of at least 1."), 2)
         self.assertIn("random vs greedy: 1 game,", out)
 
-    def test_search_agent_asks_for_its_heuristic(self):
+    def test_search_batch_asks_for_random_opening(self):
         prompts = []
-        out = run_menu(["1", "5", "x", "2", "3", "q"], prompts=prompts)
-        self.assertIn("Red (X) heuristic [1 baseline, 2 refined]: ", prompts)
-        self.assertIn("Please choose one of: 1 baseline, 2 refined.", out)
-        self.assertNotIn("Yellow (O) heuristic [1 baseline, 2 refined]: ", prompts)  # greedy: no heuristic
-        self.assertTrue("wins!" in out or "draw" in out)
-
-    def test_search_batch_asks_heuristics_and_opening(self):
-        prompts = []
-        out = run_menu(["2", "5", "baseline", "5", "2", "4", "2", "q"], prompts=prompts)
-        self.assertIn("alphabeta[baseline] vs alphabeta[refined]: 4 games, sides alternate, 2 random opening moves", out)
+        out = run_menu(["2", "5", "5", "4", "2", "q"], prompts=prompts)
+        self.assertIn("alphabeta vs alphabeta: 4 games, sides alternate, 2 random opening moves", out)
         self.assertIn("Random opening moves [0]: ", prompts)
 
-    def test_bot_batch_without_search_skips_heuristic_and_opening(self):
+    def test_bot_batch_without_search_skips_opening(self):
         prompts = []
         run_menu(["2", "greedy", "2", "4", "q"], prompts=prompts)
-        self.assertFalse(any("heuristic" in p or "opening" in p for p in prompts))
+        self.assertFalse(any("opening" in p for p in prompts))
 
 
 class TestCommandLine(unittest.TestCase):
@@ -102,29 +94,17 @@ class TestCommandLine(unittest.TestCase):
 
     def test_minimax_batch_from_flags(self):
         code, out, _ = self.run_main(
-            ["--red", "minimax", "--red-heuristic", "baseline", "--yellow", "random",
-             "--games", "2", "--seed", "1", "--depth", "2"]
+            ["--red", "minimax", "--yellow", "random", "--games", "2", "--seed", "1", "--depth", "2"]
         )
         self.assertEqual(code, 0)
-        self.assertIn("minimax[baseline] vs random: 2 games", out)
+        self.assertIn("minimax vs random: 2 games", out)
 
-    def test_search_side_needs_a_heuristic(self):
-        code, _, err = self.run_main(["--red", "random", "--yellow", "alphabeta", "--games", "2"])
-        self.assertEqual(code, 2)
-        self.assertIn("--yellow-heuristic", err)
-
-    def test_heuristic_only_for_search_agents(self):
-        code, _, err = self.run_main(["--red", "greedy", "--red-heuristic", "refined", "--yellow", "random"])
-        self.assertEqual(code, 2)
-        self.assertIn("--red-heuristic only applies to search agents", err)
-
-    def test_search_batch_with_heuristics_and_opening(self):
+    def test_search_batch_with_opening(self):
         code, out, _ = self.run_main(
-            ["--red", "alphabeta", "--red-heuristic", "refined", "--yellow", "alphabeta",
-             "--yellow-heuristic", "baseline", "--games", "4", "--opening", "2", "--seed", "1", "--depth", "2"]
+            ["--red", "alphabeta", "--yellow", "alphabeta", "--games", "4", "--opening", "2", "--seed", "1", "--depth", "2"]
         )
         self.assertEqual(code, 0)
-        self.assertIn("alphabeta[refined] vs alphabeta[baseline]: 4 games, sides alternate, 2 random opening moves, seed 1", out)
+        self.assertIn("alphabeta vs alphabeta: 4 games, sides alternate, 2 random opening moves, seed 1", out)
 
     def test_opening_is_for_batches(self):
         code, _, err = self.run_main(["--red", "greedy", "--yellow", "random", "--opening", "2"])

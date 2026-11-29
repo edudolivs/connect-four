@@ -4,7 +4,7 @@ import unittest
 from connect_four.agents import GreedyAgent, RandomAgent, make_agent
 from connect_four.arena import format_result, random_opening, run_match
 from connect_four.board import RED, YELLOW
-from connect_four.evaluate import BASELINE_WEIGHTS, REFINED_WEIGHTS
+from connect_four.evaluate import DEFAULT_WEIGHTS, Weights
 from connect_four.game import run_game
 
 
@@ -83,14 +83,15 @@ class TestRunMatch(unittest.TestCase):
 
     def test_weights_follow_their_side(self):
         # Deterministic agents: swapping the weights between A and B swaps the results exactly.
-        one = run_match("alphabeta", "alphabeta", 2, seed=1, depth=2, weights_a=REFINED_WEIGHTS, weights_b=BASELINE_WEIGHTS)
-        two = run_match("alphabeta", "alphabeta", 2, seed=1, depth=2, weights_a=BASELINE_WEIGHTS, weights_b=REFINED_WEIGHTS)
+        other = Weights(center=0, two=6)
+        one = run_match("alphabeta", "alphabeta", 2, seed=1, depth=2, weights_a=other, weights_b=DEFAULT_WEIGHTS)
+        two = run_match("alphabeta", "alphabeta", 2, seed=1, depth=2, weights_a=DEFAULT_WEIGHTS, weights_b=other)
         self.assertEqual(one.stats[0], two.stats[1])
         self.assertEqual(one.stats[1], two.stats[0])
 
     def test_make_agent_takes_weights(self):
-        self.assertEqual(make_agent("minimax", weights=BASELINE_WEIGHTS).weights, BASELINE_WEIGHTS)
-        self.assertEqual(make_agent("alphabeta").weights, REFINED_WEIGHTS)
+        self.assertEqual(make_agent("minimax", weights=Weights(center=9)).weights, Weights(center=9))
+        self.assertEqual(make_agent("alphabeta").weights, DEFAULT_WEIGHTS)
 
     def test_format_uses_labels_and_shows_opening(self):
         result = run_match("random", "random", 2, seed=1, opening=2, label_a="left", label_b="right")

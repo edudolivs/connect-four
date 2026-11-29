@@ -126,9 +126,10 @@ def run_match(
     """Play ``games`` games between two bot kinds. A plays Red in even games, B in odd ones.
 
     Without a seed one is picked and recorded, so every run can be reproduced.
-    ``depth`` is the search depth and ``weights_a``/``weights_b`` the heuristic for minimax/alphabeta
-    players. With ``opening=N`` each pair of games (2k, 2k+1) starts from the same N random moves,
-    once with each side as Red, so deterministic agents still play varied, fair games.
+    ``depth`` is the search depth and ``weights_a``/``weights_b`` the heuristic weights for
+    minimax/alphabeta players (used by ``tune.py``). With ``opening=N`` each pair of games
+    (2k, 2k+1) starts from the same N random moves, once with each side as Red, so deterministic
+    agents still play varied, fair games.
     ``on_game(done, result)`` runs after each game with the number of games finished and the
     partial result (e.g. for a progress bar). Each player's time per move (and search nodes, for
     search agents) goes in ``metrics``.

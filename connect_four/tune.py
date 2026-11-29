@@ -15,7 +15,7 @@ from typing import Callable
 
 from .agents import DEFAULT_DEPTH
 from .arena import MatchResult
-from .evaluate import HEURISTICS, REFINED_WEIGHTS, Weights
+from .evaluate import DEFAULT_WEIGHTS, Weights
 from .progress import run_match_with_progress
 
 TUNABLE = tuple(f.name for f in dataclass_fields(Weights))
@@ -37,7 +37,7 @@ def score_of(result: MatchResult) -> float:
 
 
 def tune(
-    start: Weights = REFINED_WEIGHTS,
+    start: Weights = DEFAULT_WEIGHTS,
     fields: tuple[str, ...] = TUNABLE,
     rounds: int = 2,
     games: int = 200,
@@ -85,7 +85,6 @@ def tune(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python3 -m connect_four.tune", description=__doc__.splitlines()[0])
-    parser.add_argument("--start", choices=tuple(HEURISTICS), default="refined", help="weights to start from")
     parser.add_argument("--fields", default=",".join(TUNABLE), help="comma-separated weights to tune")
     parser.add_argument("--rounds", type=int, default=2)
     parser.add_argument("--games", type=int, default=200, help="games per trial (rounded up to even)")
@@ -103,12 +102,12 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--games must be at least 2, --depth and --rounds at least 1")
 
     print(
-        f"tuning {', '.join(names)} from {args.start}: depth {args.depth}, {args.games + args.games % 2} games "
+        f"tuning {', '.join(names)} from {DEFAULT_WEIGHTS!r}: depth {args.depth}, {args.games + args.games % 2} games "
         f"per trial, {args.opening} opening moves, threshold {args.threshold}, seed {args.seed}"
     )
     try:
         tune(
-            HEURISTICS[args.start], names, args.rounds, args.games + args.games % 2,
+            DEFAULT_WEIGHTS, names, args.rounds, args.games + args.games % 2,
             args.depth, args.opening, args.seed, args.threshold,
         )
     except KeyboardInterrupt:
