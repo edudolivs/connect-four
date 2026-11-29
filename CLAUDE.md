@@ -17,6 +17,8 @@ python3 -m connect_four --red alphabeta --yellow alphabeta --games 200 --opening
 python3 -m connect_four --red alphabeta --yellow greedy --games 20 --time 0.2 --opening 4  # timed search
 python3 -m connect_four.tune --depth 4 --games 200 --opening 4 --seed 1000    # tune Weights
 NO_COLOR=1 python3 -m connect_four                        # without ANSI colors
+.venv/bin/python -m connect_four.charts   # redraw docs/report/figures from the JSON (needs requirements-report.txt)
+python3 -m connect_four.experiments   # regenerate docs/report/data (~30 min)
 python3 -m unittest -v                                    # run the test suite
 ```
 
