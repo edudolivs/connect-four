@@ -5,8 +5,10 @@ uma busca alfa-beta com tabela de transposição e aprofundamento iterativo, com
 agente de Monte Carlo (MCTS). Este relatório resume o que cada técnica rende, medido por experimentos
 que estão no repositório e podem ser refeitos com um comando.
 
-Todos os números abaixo vêm dos arquivos em [`data/`](data/) (parâmetros, sementes e resultados) e
-os gráficos de [`figures/`](figures/) são desenhados a partir deles. Máquina: Mac com Apple Silicon
+Os números das quatro medições abaixo vêm dos arquivos em [`data/`](data/) (parâmetros, sementes e
+resultados) e os gráficos de [`figures/`](figures/) são desenhados a partir deles. As comparações
+com etapas anteriores citam as specs dessas etapas, e as poucas medições avulsas trazem o comando que
+as reproduz. Máquina: Mac com Apple Silicon
 (`macOS-27.2.1-arm64`), Python 3.13.7, um núcleo (o código é Python puro, sem paralelismo).
 
 ## O problema
@@ -158,7 +160,8 @@ desce pela árvore de lances já explorados escolhendo, em cada nó, o filho com
 vitórias mais um bônus para filhos pouco visitados, C = √2), acrescenta um lance novo, joga dali uma
 partida aleatória até o fim e propaga o resultado (vitória 1, empate 0,5, derrota 0) de volta pelo
 caminho. No fim do tempo joga o lance mais visitado. É a versão UCT simples, sem variantes: com 2.000
-iterações (~0,1 s) ele venceu o `random` em 100 de 100 partidas.
+iterações (~0,1 s) ele venceu o `random` em 100 de 100 partidas
+(`python3 -m connect_four --red mcts --yellow random --games 100 --seed 1`).
 
 Experimento `time_ladder`: alfa-beta contra MCTS com o mesmo tempo por lance, 80 partidas por
 orçamento (40 aberturas de 4 lances, cada uma jogada com os dois lados começando; sementes 800 a

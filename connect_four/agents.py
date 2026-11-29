@@ -163,7 +163,8 @@ class MCTSAgent:
     """Monte Carlo tree search (UCT with random rollouts).
 
     Runs ``iterations`` rollouts per move, or until ``time_limit`` seconds; with both, whichever
-    comes first. Keeps ``last_result`` (``nodes`` = rollouts done) for metrics.
+    comes first. Without either it runs ``DEFAULT_ITERATIONS``; with only a ``time_limit`` there is
+    no iteration cap. Keeps ``last_result`` (``nodes`` = rollouts done) for metrics.
     """
 
     is_human = False
@@ -171,13 +172,13 @@ class MCTSAgent:
     def __init__(
         self,
         name: str = "MCTS",
-        iterations: int | None = DEFAULT_ITERATIONS,
+        iterations: int | None = None,
         time_limit: float | None = None,
         rng: random.Random | None = None,
         clock: Callable[[], float] = time.perf_counter,
     ) -> None:
         if iterations is None and time_limit is None:
-            raise ValueError("MCTS needs iterations or a time_limit")
+            iterations = DEFAULT_ITERATIONS
         if iterations is not None and iterations < 1:
             raise ValueError("iterations must be at least 1")
         if time_limit is not None and time_limit <= 0:
@@ -228,7 +229,5 @@ def make_agent(
         cap = depth if time_limit is not None else fixed_depth
         return AlphaBetaAgent(name or "AlphaBeta", cap, weights, time_limit)
     if kind == "mcts":
-        if iterations is None and time_limit is None:
-            iterations = DEFAULT_ITERATIONS
         return MCTSAgent(name or "MCTS", iterations, time_limit, rng)
     raise ValueError(f"unknown agent kind: {kind!r} (expected one of {', '.join(KINDS)})")

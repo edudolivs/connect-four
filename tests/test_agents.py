@@ -124,9 +124,12 @@ class TestMakeAgent(unittest.TestCase):
         agent.choose_move(Board())
         self.assertEqual(agent.last_result.nodes, 50)
 
-    def test_mcts_needs_a_budget(self):
+    def test_mcts_agent_budgets(self):
+        self.assertEqual(MCTSAgent().iterations, DEFAULT_ITERATIONS)
+        self.assertIsNone(MCTSAgent(time_limit=1.0).iterations)  # timed: no iteration cap
+        self.assertEqual(MCTSAgent(iterations=50, time_limit=1.0).iterations, 50)
         with self.assertRaises(ValueError):
-            MCTSAgent(iterations=None, time_limit=None)
+            MCTSAgent(iterations=0)
 
 
 if __name__ == "__main__":

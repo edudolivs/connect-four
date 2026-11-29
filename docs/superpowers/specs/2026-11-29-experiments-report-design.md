@@ -123,7 +123,8 @@ seed 500; `depth_vs_time` 20 positions, seed 600; `depth_ladder` 40 games per pa
 **MCTS.** A random rollout from the empty board averages ~21 plies, ~47 µs per iteration: ~2,150
 iterations per 0.1 s, so `--iterations` defaults to 2000 (about 0.1 s per move). On the mid-game
 positions it does 29–32k iterations per second; during games ~70k (late rollouts are short). With
-2000 iterations it beat `random` 100–0 in 100 games at ~67 ms per move.
+2000 iterations it beat `random` 100–0 in 100 games at ~67 ms per move
+(`python3 -m connect_four --red mcts --yellow random --games 100 --seed 1`).
 
 Search cost (20 quiet mid-game positions, 8–14 moves in; averages per search):
 

@@ -54,7 +54,7 @@ While a batch runs, a progress bar with ETA and running score is drawn on stderr
    `docs/superpowers/specs/2026-11-29-iterative-deepening-design.md`
 7. Experiments, charts, report, and MCTS — done: `docs/report/README.md` (Portuguese) from versioned
    JSON. Each extra ply raises alpha-beta's score against the field (depth 7: 0.81); against MCTS at
-   equal time alpha-beta has a slight, not decisive edge (0.575 pooled at 0.05–0.2 s, ≈2.4 std.
+   equal time alpha-beta has a slight, not decisive edge (0.558 ± 0.027 over 0.05–0.5 s, ≈2.1 std.
    errors; tied at 0.5 s, 0.506). See `docs/superpowers/specs/2026-11-29-experiments-report-design.md`
 8. Optional: validate the search against Pascal Pons' solver test positions.
 
@@ -87,7 +87,8 @@ Keep responsibilities separate so algorithms can be swapped:
   weights, time_limit=None)` (subclass: iterative deepening with a fresh table per move, up to
   `depth`, or until `time_limit` with `depth` as an optional cap; deepening is cheaper than one
   search at the final depth because each pass orders the next), and `MCTSAgent(iterations,
-  time_limit)` (UCT from `mcts.py`, keeps `last_result`; needs one of the two budgets).
+  time_limit)` (UCT from `mcts.py`, keeps `last_result`; default 2000 iterations, no cap when only
+  a time limit is given).
   Bots take a `random.Random` for reproducibility; build them with `make_agent(kind, ..., weights=,
   time_limit=, iterations=)` (`depth=None` means 4, or no cap for a timed alphabeta).
   New agents: add a class and register its kind in `KINDS`/`BOT_KINDS` and `make_agent`.
