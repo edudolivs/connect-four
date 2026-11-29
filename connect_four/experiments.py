@@ -16,7 +16,6 @@ from typing import Callable
 
 from .arena import random_opening, run_match
 from .board import Board
-from .mcts import mcts
 from .progress import ProgressBar
 from .search import WIN_SCORE, alphabeta, iterative_deepening, minimax
 
@@ -92,32 +91,26 @@ def search_cost(
 def depth_vs_time(
     positions: int = 20, budgets: tuple[float, ...] = (0.05, 0.1, 0.2, 0.5, 1.0), seed: int = 600
 ) -> dict:
-    """Depth reached (alphabeta) and iterations done (MCTS) within a time budget per move."""
+    """Depth reached and nodes visited by alphabeta (iterative deepening) within a time budget per move."""
     boards = [_board_after(m) for m in mid_game_positions(positions, seed)]
     bar = ProgressBar(len(budgets) * len(boards))
     rows = []
     done = 0
     try:
         for budget in budgets:
-            totals = {"alphabeta": [0, 0], "mcts": [0, 0]}
-            for i, board in enumerate(boards):
-                player = board.current_player
-                results = {
-                    "alphabeta": iterative_deepening(board, player, time_limit=budget),
-                    "mcts": mcts(board, player, time_limit=budget, rng=random.Random(seed + i)),
-                }
-                for agent, result in results.items():
-                    totals[agent][0] += result.depth
-                    totals[agent][1] += result.nodes
+            depth_sum = node_sum = 0
+            for board in boards:
+                result = iterative_deepening(board, board.current_player, time_limit=budget)
+                depth_sum += result.depth
+                node_sum += result.nodes
                 done += 1
                 bar.update(done, f"budget {budget}s")
-            for agent, (depth_sum, node_sum) in totals.items():
-                rows.append({
-                    "agent": agent,
-                    "budget": budget,
-                    "avg_depth": depth_sum / len(boards),
-                    "avg_nodes": node_sum / len(boards),
-                })
+            rows.append({
+                "agent": "alphabeta",
+                "budget": budget,
+                "avg_depth": depth_sum / len(boards),
+                "avg_nodes": node_sum / len(boards),
+            })
     finally:
         bar.close()
     return {"params": {"positions": positions, "budgets": list(budgets), "seed": seed}, "results": rows}
@@ -168,42 +161,10 @@ def depth_ladder(games_per_pair: int = 40, max_depth: int = 7, opening: int = 4,
     return {"params": params, "results": results}
 
 
-def time_ladder(
-    games: int = 80,  # 80 games: stderr ~0.056 on the score (40 gave ~0.078)
-    budgets: tuple[float, ...] = (0.05, 0.1, 0.2, 0.5), opening: int = 4, seed: int = 800,
-) -> dict:
-    """Alpha-beta against MCTS, both given the same time budget per move (alpha-beta's side)."""
-    bar = ProgressBar(len(budgets) * games)
-    rows = []
-    try:
-        for k, budget in enumerate(budgets):
-            result = run_match(
-                "alphabeta", "mcts", games, seed + k, depth=None, opening=opening, time_limit=budget,
-                on_game=lambda done, _r, base=k * games, budget=budget: bar.update(base + done, f"budget {budget}s"),
-            )
-            counts = result.totals(0)
-            score, error = score_and_error(counts)
-            rows.append({
-                "budget": budget,
-                "alphabeta_score": score,
-                "stderr": error,
-                "wins": counts["wins"],
-                "draws": counts["draws"],
-                "losses": counts["losses"],
-                "alphabeta_depth": result.metrics[0].avg_depth,
-                "mcts_iterations": result.metrics[1].avg_nodes,
-            })
-    finally:
-        bar.close()
-    params = {"games": games, "budgets": list(budgets), "opening": opening, "seed": seed}
-    return {"params": params, "results": rows}
-
-
 EXPERIMENTS: dict[str, Callable[[], dict]] = {
     "search_cost": search_cost,
     "depth_vs_time": depth_vs_time,
     "depth_ladder": depth_ladder,
-    "time_ladder": time_ladder,
 }
 
 

@@ -39,14 +39,6 @@ class TestMenu(unittest.TestCase):
         out = run_menu(["2", "greedy", "2", "20", "q"])
         self.assertIn("greedy vs random: 20 games", out)
 
-    def test_batch_passes_iterations_to_mcts(self):
-        out = []
-        answers = iter(["2", "mcts", "random", "2", "q"])
-        Menu(input_fn=lambda _: next(answers), print_fn=out.append, color=False, delay=0, seed=0,
-             depth=2, iterations=50).run()
-        row = next(line for line in "\n".join(out).splitlines() if line.startswith("mcts ") and "ms" in line)
-        self.assertEqual(row.split()[-2], "50")  # avg nodes = iterations per move
-
     def test_batch_uses_same_numbers_as_single_game(self):
         out = run_menu(["2", "3", "3", "5", "q"])
         self.assertIn("greedy vs greedy: 5 games", out)
@@ -60,7 +52,7 @@ class TestMenu(unittest.TestCase):
         # and "0" / "abc" are refused as game counts.
         out = run_menu(["x", "2", "human", "9", "1", "2", "3", "0", "abc", "1", "q"])
         self.assertIn("Please choose 1, 2 or q.", out)
-        self.assertEqual(out.count("Please choose one of: 2 random, 3 greedy, 4 minimax, 5 alphabeta, 6 mcts."), 3)
+        self.assertEqual(out.count("Please choose one of: 2 random, 3 greedy, 4 minimax, 5 alphabeta."), 3)
         self.assertEqual(out.count("Please type a whole number of at least 1."), 2)
         self.assertIn("random vs greedy: 1 game,", out)
 
@@ -133,18 +125,6 @@ class TestCommandLine(unittest.TestCase):
         code, _, err = self.run_main(["--red", "alphabeta", "--yellow", "random", "--time", "0"])
         self.assertEqual(code, 2)
         self.assertIn("--time must be positive", err)
-
-    def test_mcts_batch_with_iterations(self):
-        code, out, _ = self.run_main(
-            ["--red", "mcts", "--yellow", "random", "--games", "2", "--iterations", "50", "--seed", "1"]
-        )
-        self.assertEqual(code, 0)
-        self.assertIn("mcts vs random: 2 games", out)
-
-    def test_iterations_must_be_positive(self):
-        code, _, err = self.run_main(["--red", "mcts", "--yellow", "random", "--iterations", "0"])
-        self.assertEqual(code, 2)
-        self.assertIn("--iterations must be at least 1", err)
 
     def test_opening_is_for_batches(self):
         code, _, err = self.run_main(["--red", "greedy", "--yellow", "random", "--opening", "2"])

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from connect_four.board import Board
 from connect_four.experiments import (
-    depth_ladder, depth_vs_time, main, mid_game_positions, save, score_and_error, search_cost, time_ladder,
+    depth_ladder, depth_vs_time, main, mid_game_positions, save, score_and_error, search_cost,
 )
 from connect_four.search import WIN_SCORE, iterative_deepening
 
@@ -30,12 +30,6 @@ class ExperimentsTest(unittest.TestCase):
                     self.assertAlmostEqual(score[i][j] + score[j][i], 1)
         self.assertIsNone(results["avg_nodes"][0])
         self.assertGreater(results["avg_nodes"][2], 0)
-
-    def test_time_ladder_rows(self):
-        rows = time_ladder(games=2, budgets=(0.01,), opening=2, seed=1)["results"]
-        self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0]["wins"] + rows[0]["draws"] + rows[0]["losses"], 2)
-        self.assertTrue(0 <= rows[0]["alphabeta_score"] <= 1)
 
     def test_positions_are_quiet_and_reproducible(self):
         first = mid_game_positions(3, seed=1, check_depth=4)
@@ -60,8 +54,8 @@ class ExperimentsTest(unittest.TestCase):
 
     def test_depth_vs_time_rows(self):
         data = depth_vs_time(positions=1, budgets=(0.01,), seed=1)
-        self.assertEqual({r["agent"] for r in data["results"]}, {"alphabeta", "mcts"})
-        self.assertEqual(len(data["results"]), 2)
+        self.assertEqual({r["agent"] for r in data["results"]}, {"alphabeta"})
+        self.assertEqual(len(data["results"]), 1)
         for row in data["results"]:
             self.assertGreaterEqual(row["avg_depth"], 1)
             self.assertGreaterEqual(row["avg_nodes"], 1)

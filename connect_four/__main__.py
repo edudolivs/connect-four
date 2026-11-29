@@ -6,7 +6,6 @@ Examples:
     python3 -m connect_four --red greedy --yellow random --games 1000 --seed 42   # batch
     python3 -m connect_four --red human --yellow alphabeta --time 1      # play against alpha-beta
     python3 -m connect_four --red alphabeta --yellow minimax --games 20 --depth 5  # compare search
-    python3 -m connect_four --red mcts --yellow alphabeta --games 20 --iterations 2000 --opening 4  # MCTS vs alpha-beta
     python3 -m connect_four --red alphabeta --yellow alphabeta --games 200 --opening 4  # varied games
 """
 
@@ -16,7 +15,7 @@ import argparse
 import random
 import sys
 
-from .agents import BOT_KINDS, DEFAULT_DEPTH, DEFAULT_ITERATIONS, KINDS, make_agent
+from .agents import BOT_KINDS, DEFAULT_DEPTH, KINDS, make_agent
 from .arena import MAX_OPENING, format_result
 from .board import RED, YELLOW
 from .game import play_game
@@ -41,12 +40,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--time", type=float,
-        help="seconds per move for alphabeta and mcts players: iterative deepening instead of a fixed "
-        "depth, rollouts until time is up (batches are then not reproducible from the seed alone)",
-    )
-    parser.add_argument(
-        "--iterations", type=int,
-        help=f"MCTS rollouts per move (default {DEFAULT_ITERATIONS}; with --time, an optional cap)",
+        help="seconds per move for alphabeta players: iterative deepening instead of a fixed depth "
+        "(batches are then not reproducible from the seed alone)",
     )
     parser.add_argument(
         "--opening", type=int, default=0,
@@ -64,8 +59,6 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.depth is not None and args.depth < 1:
         parser.error("--depth must be at least 1")
-    if args.iterations is not None and args.iterations < 1:
-        parser.error("--iterations must be at least 1")
     if args.time is not None and args.time <= 0:
         parser.error("--time must be positive")
     if not 0 <= args.opening <= MAX_OPENING:
@@ -82,8 +75,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.games is not None:
             result = run_match_with_progress(
                 args.red, args.yellow, args.games, args.seed, args.depth,
-                opening=args.opening, time_limit=args.time, options_a={"iterations": args.iterations},
-                options_b={"iterations": args.iterations},
+                opening=args.opening, time_limit=args.time,
             )
             print(format_result(result))
         elif args.red or args.yellow:
@@ -92,13 +84,11 @@ def main(argv: list[str] | None = None) -> int:
             def agent(kind: str | None, player: int):
                 kind = kind or "human"
                 name = player_name(player, color) if kind == "human" else None
-                return make_agent(kind, name, rng, depth=args.depth, time_limit=args.time,
-                                  iterations=args.iterations)
+                return make_agent(kind, name, rng, depth=args.depth, time_limit=args.time)
 
             play_game(agent(args.red, RED), agent(args.yellow, YELLOW), color=color, delay=args.delay)
         else:
-            Menu(color=color, delay=args.delay, seed=args.seed, depth=args.depth, time_limit=args.time,
-                 iterations=args.iterations).run()
+            Menu(color=color, delay=args.delay, seed=args.seed, depth=args.depth, time_limit=args.time).run()
     except (KeyboardInterrupt, EOFError):
         print("\nBye.")
         return 130

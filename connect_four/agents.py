@@ -8,14 +8,12 @@ from typing import Callable, Protocol
 
 from .board import COLS, Board, other
 from .evaluate import DEFAULT_WEIGHTS, Weights, evaluate
-from .mcts import mcts
 from .search import SearchResult, iterative_deepening, minimax
 
-KINDS = ("human", "random", "greedy", "minimax", "alphabeta", "mcts")
-BOT_KINDS = ("random", "greedy", "minimax", "alphabeta", "mcts")
+KINDS = ("human", "random", "greedy", "minimax", "alphabeta")
+BOT_KINDS = ("random", "greedy", "minimax", "alphabeta")
 SEARCH_KINDS = ("minimax", "alphabeta")
 DEFAULT_DEPTH = 4
-DEFAULT_ITERATIONS = 2000  # about 0.1 s per move (measured ~2100 rollouts from the empty board)
 
 
 class Agent(Protocol):
@@ -159,44 +157,6 @@ class AlphaBetaAgent(MinimaxAgent):
         )
 
 
-class MCTSAgent:
-    """Monte Carlo tree search (UCT with random rollouts).
-
-    Runs ``iterations`` rollouts per move, or until ``time_limit`` seconds; with both, whichever
-    comes first. Without either it runs ``DEFAULT_ITERATIONS``; with only a ``time_limit`` there is
-    no iteration cap. Keeps ``last_result`` (``nodes`` = rollouts done) for metrics.
-    """
-
-    is_human = False
-
-    def __init__(
-        self,
-        name: str = "MCTS",
-        iterations: int | None = None,
-        time_limit: float | None = None,
-        rng: random.Random | None = None,
-        clock: Callable[[], float] = time.perf_counter,
-    ) -> None:
-        if iterations is None and time_limit is None:
-            iterations = DEFAULT_ITERATIONS
-        if iterations is not None and iterations < 1:
-            raise ValueError("iterations must be at least 1")
-        if time_limit is not None and time_limit <= 0:
-            raise ValueError("time_limit must be positive")
-        self.name = name
-        self.iterations = iterations
-        self.time_limit = time_limit
-        self._rng = rng or random.Random()
-        self._clock = clock
-        self.last_result: SearchResult | None = None
-
-    def choose_move(self, board: Board) -> int:
-        self.last_result = mcts(
-            board, board.current_player, self.iterations, self.time_limit, self._rng, self._clock
-        )
-        return self.last_result.move
-
-
 def make_agent(
     kind: str,
     name: str | None = None,
@@ -206,14 +166,12 @@ def make_agent(
     depth: int | None = DEFAULT_DEPTH,
     weights: Weights = DEFAULT_WEIGHTS,
     time_limit: float | None = None,
-    iterations: int | None = None,
 ) -> Agent:
-    """Build an agent by kind: ``human``, ``random``, ``greedy``, ``minimax``, ``alphabeta`` or ``mcts``.
+    """Build an agent by kind: ``human``, ``random``, ``greedy``, ``minimax`` or ``alphabeta``.
 
     ``depth``, ``weights`` (heuristic weights) and ``time_limit`` only matter for the search kinds.
     ``depth=None`` means ``DEFAULT_DEPTH``, except for a timed alphabeta, where it means no cap.
-    ``time_limit`` (seconds per move) applies to alphabeta and mcts. ``iterations`` only matters for
-    mcts: ``None`` means ``DEFAULT_ITERATIONS``, or no cap when there is a ``time_limit``.
+    ``time_limit`` (seconds per move) applies to alphabeta.
     """
     fixed_depth = depth if depth is not None else DEFAULT_DEPTH
     label = name or kind.capitalize()
@@ -228,6 +186,4 @@ def make_agent(
     if kind == "alphabeta":
         cap = depth if time_limit is not None else fixed_depth
         return AlphaBetaAgent(name or "AlphaBeta", cap, weights, time_limit)
-    if kind == "mcts":
-        return MCTSAgent(name or "MCTS", iterations, time_limit, rng)
     raise ValueError(f"unknown agent kind: {kind!r} (expected one of {', '.join(KINDS)})")
