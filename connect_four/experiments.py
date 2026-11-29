@@ -5,14 +5,16 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import math
 import platform
 import random
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 from typing import Callable
 
-from .arena import random_opening
+from .arena import random_opening, run_match
 from .board import Board
 from .mcts import mcts
 from .progress import ProgressBar
@@ -121,9 +123,86 @@ def depth_vs_time(
     return {"params": {"positions": positions, "budgets": list(budgets), "seed": seed}, "results": rows}
 
 
+def score_and_error(counts: Counter) -> tuple[float, float]:
+    """Score (wins + draws / 2) / games and the standard error of the per-game outcomes."""
+    wins, draws, losses = counts["wins"], counts["draws"], counts["losses"]
+    games = wins + draws + losses
+    score = (wins + draws / 2) / games
+    variance = (wins * (1 - score) ** 2 + draws * (0.5 - score) ** 2 + losses * score**2) / games
+    return score, math.sqrt(variance / games)
+
+
+def depth_ladder(games_per_pair: int = 40, max_depth: int = 7, opening: int = 4, seed: int = 700) -> dict:
+    """Round robin between random, greedy and alpha-beta at depths 1..``max_depth``."""
+    players: list[tuple[str, str, dict]] = [("random", "random", {}), ("greedy", "greedy", {})]
+    players += [(f"ab{d}", "alphabeta", {"depth": d}) for d in range(1, max_depth + 1)]
+    n = len(players)
+    pairs = [(i, j) for i in range(n) for j in range(i + 1, n)]
+    bar = ProgressBar(len(pairs) * games_per_pair)
+    score: list[list[float | None]] = [[None] * n for _ in range(n)]
+    seconds, moves, nodes = [0.0] * n, [0] * n, [0] * n
+    try:
+        for k, (i, j) in enumerate(pairs):
+            label = f"{players[i][0]} vs {players[j][0]}"
+            result = run_match(
+                players[i][1], players[j][1], games_per_pair, seed + k, opening=opening,
+                options_a=players[i][2], options_b=players[j][2],
+                on_game=lambda done, _r, base=k * games_per_pair, label=label: bar.update(base + done, label),
+            )
+            score[i][j] = score_and_error(result.totals(0))[0]
+            score[j][i] = score_and_error(result.totals(1))[0]
+            for player, metrics in ((i, result.metrics[0]), (j, result.metrics[1])):
+                seconds[player] += metrics.seconds
+                moves[player] += metrics.moves
+                nodes[player] += metrics.nodes
+    finally:
+        bar.close()
+    results = {
+        "players": [label for label, _, _ in players],
+        "score": score,
+        "field_score": [sum(s for s in row if s is not None) / (n - 1) for row in score],
+        "avg_ms": [seconds[p] / moves[p] * 1000 for p in range(n)],
+        "avg_nodes": [nodes[p] / moves[p] if players[p][1] == "alphabeta" else None for p in range(n)],
+    }
+    params = {"games_per_pair": games_per_pair, "max_depth": max_depth, "opening": opening, "seed": seed}
+    return {"params": params, "results": results}
+
+
+def time_ladder(
+    games: int = 40, budgets: tuple[float, ...] = (0.05, 0.1, 0.2, 0.5), opening: int = 4, seed: int = 800
+) -> dict:
+    """Alpha-beta against MCTS, both given the same time budget per move (alpha-beta's side)."""
+    bar = ProgressBar(len(budgets) * games)
+    rows = []
+    try:
+        for k, budget in enumerate(budgets):
+            result = run_match(
+                "alphabeta", "mcts", games, seed + k, depth=None, opening=opening, time_limit=budget,
+                on_game=lambda done, _r, base=k * games, budget=budget: bar.update(base + done, f"budget {budget}s"),
+            )
+            counts = result.totals(0)
+            score, error = score_and_error(counts)
+            rows.append({
+                "budget": budget,
+                "alphabeta_score": score,
+                "stderr": error,
+                "wins": counts["wins"],
+                "draws": counts["draws"],
+                "losses": counts["losses"],
+                "alphabeta_depth": result.metrics[0].avg_depth,
+                "mcts_iterations": result.metrics[1].avg_nodes,
+            })
+    finally:
+        bar.close()
+    params = {"games": games, "budgets": list(budgets), "opening": opening, "seed": seed}
+    return {"params": params, "results": rows}
+
+
 EXPERIMENTS: dict[str, Callable[[], dict]] = {
     "search_cost": search_cost,
     "depth_vs_time": depth_vs_time,
+    "depth_ladder": depth_ladder,
+    "time_ladder": time_ladder,
 }
 
 

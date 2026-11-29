@@ -1,14 +1,42 @@
 import json
+import math
 import tempfile
 import unittest
+from collections import Counter
 from pathlib import Path
 
 from connect_four.board import Board
-from connect_four.experiments import depth_vs_time, main, mid_game_positions, save, search_cost
+from connect_four.experiments import (
+    depth_ladder, depth_vs_time, main, mid_game_positions, save, score_and_error, search_cost, time_ladder,
+)
 from connect_four.search import WIN_SCORE, iterative_deepening
 
 
 class ExperimentsTest(unittest.TestCase):
+    def test_score_and_error(self):
+        score, error = score_and_error(Counter(wins=1, losses=1))
+        self.assertEqual(score, 0.5)
+        self.assertAlmostEqual(error, 0.5 / math.sqrt(2))
+        self.assertEqual(score_and_error(Counter(wins=3)), (1.0, 0.0))
+
+    def test_depth_ladder_shape(self):
+        results = depth_ladder(games_per_pair=2, max_depth=2, opening=2, seed=1)["results"]
+        self.assertEqual(results["players"], ["random", "greedy", "ab1", "ab2"])
+        score = results["score"]
+        for i in range(4):
+            self.assertIsNone(score[i][i])
+            for j in range(4):
+                if i != j:
+                    self.assertAlmostEqual(score[i][j] + score[j][i], 1)
+        self.assertIsNone(results["avg_nodes"][0])
+        self.assertGreater(results["avg_nodes"][2], 0)
+
+    def test_time_ladder_rows(self):
+        rows = time_ladder(games=2, budgets=(0.01,), opening=2, seed=1)["results"]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["wins"] + rows[0]["draws"] + rows[0]["losses"], 2)
+        self.assertTrue(0 <= rows[0]["alphabeta_score"] <= 1)
+
     def test_positions_are_quiet_and_reproducible(self):
         first = mid_game_positions(3, seed=1, check_depth=4)
         self.assertEqual(first, mid_game_positions(3, seed=1, check_depth=4))
