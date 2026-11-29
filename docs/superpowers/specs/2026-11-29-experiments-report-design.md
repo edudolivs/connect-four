@@ -137,9 +137,14 @@ Search cost (20 quiet mid-game positions, 8–14 moves in; averages per search):
 
 Alpha-beta vs. minimax: 6.8× / 11.5× / 23× at depth 4 / 5 / 6 (step 4: 8× / 13× / 33×). Ordering
 alone: 1.8–2.3× (step 4: 2.1–4.3×). Agent vs. plain alpha-beta at depth 8: 5.4× (step 6: 11.8×).
-Not a regression: minimax and the agent cost about the same on both position sets (minimax 114k vs.
-106k nodes at depth 6, the agent 10.6k vs. 8.7k at depth 8); plain alpha-beta is what differs (57k
-vs. 103k at depth 8), so center-first ordering suits these positions better and leaves less to save.
+Not a regression: the gains vary a lot between position sets. Minimax and the agent cost about the
+same here as before (minimax 114k vs. step 4's 106k nodes at depth 6; the agent 10.6k vs. step 6's
+8.7k at depth 8). Plain ordered alpha-beta is what moves, in opposite directions for the two gaps: at
+depth 6 it needs more nodes here than in step 4 (4,851 vs. 3,182, so 23× instead of 33×), at depth 8
+fewer than in step 6 (56,864 vs. 102,894, so 5.4× instead of 11.8×). Steps 4 and 6 themselves
+disagree on plain alpha-beta by 2.5–3.5× (3,182 vs. 7,920 at depth 6, 29,634 vs. 102,894 at depth 8),
+although step 6 says it used step 4's positions. The 20 positions here, certified quiet to depth 8,
+are the more reliable measurement.
 
 Depth vs. time (20 other positions, seed 600):
 

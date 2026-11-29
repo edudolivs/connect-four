@@ -73,12 +73,17 @@ Na escala logarítmica, uma reta é crescimento exponencial, e a inclinação é
 - **Aprofundamento + tabela:** ×2,0–2,9 por nível, caindo com a profundidade. Na profundidade 8,
   5,4× menos nós que o alfa-beta simples (123 ms em vez de 692 ms).
 
-Os ganhos dependem das posições. As medições das etapas anteriores, em outras 10 posições, deram 33×
-(alfa-beta contra minimax, profundidade 6) e 11,8× (aprofundamento contra alfa-beta, profundidade 8).
-O minimax custa quase o mesmo nos dois conjuntos (114 mil e 106 mil nós na profundidade 6), porque
-não depende da ordem dos lances, e o agente também (10,6 mil nós na profundidade 8 aqui, 8,7 mil
-antes). O que muda é o alfa-beta simples: nestas posições a ordem "centro primeiro" acerta mais,
-ele precisa de 57 mil nós na profundidade 8 em vez de 103 mil, e sobra menos para economizar.
+Os ganhos variam bastante de um conjunto de posições para outro. As etapas anteriores mediram 33×
+(alfa-beta contra minimax, profundidade 6, etapa 4) e 11,8× (aprofundamento contra alfa-beta,
+profundidade 8, etapa 6). O minimax e o agente custam parecido aqui e lá (minimax: 114 mil nós aqui,
+106 mil na etapa 4; agente: 10,6 mil aqui, 8,7 mil na etapa 6); o que oscila é o alfa-beta simples,
+e as duas diferenças apontam em sentidos opostos. Na profundidade 6 ele precisa aqui de mais nós que
+na etapa 4 (4.851 contra 3.182), por isso a razão cai para 23×; na profundidade 8 precisa de menos
+que na etapa 6 (57 mil contra 103 mil), por isso a razão cai para 5,4×. As próprias etapas 4 e 6
+discordam entre si no alfa-beta simples por 2,5–3,5× (3.182 contra 7.920 nós na profundidade 6,
+29.634 contra 102.894 na profundidade 8). As 20 posições deste relatório, conferidas sem resultado
+forçado, são a medição mais confiável; a mensagem que se mantém em todas é a ordem de grandeza:
+dezenas de vezes menos nós que o minimax, e várias vezes menos com aprofundamento e tabela.
 
 ## Força por profundidade
 
