@@ -89,13 +89,13 @@ def run_match_with_progress(
     kind_b: str,
     games: int,
     seed: int | None = None,
-    depth: int = DEFAULT_DEPTH,
+    depth: int | None = DEFAULT_DEPTH,
     stream: TextIO | None = None,
     **match_options,
 ) -> MatchResult:
     """``run_match`` with a live progress bar and running score (A wins · B wins · draws).
 
-    ``match_options`` (``opening``, ``weights_a``, ``label_a``, ...) go to ``run_match``.
+    ``match_options`` (``opening``, ``weights_a``, ``time_limit``, ...) go to ``run_match``.
     """
     bar = ProgressBar(games, stream=stream)
 

@@ -1,10 +1,11 @@
+import itertools
 import random
 import unittest
 
-from connect_four.agents import AlphaBetaAgent, MinimaxAgent, make_agent
+from connect_four.agents import DEFAULT_DEPTH, AlphaBetaAgent, MinimaxAgent, make_agent
 from connect_four.arena import format_result, run_match
 from connect_four.board import RED, YELLOW, Board
-from connect_four.search import WIN_SCORE, alphabeta, minimax
+from connect_four.search import WIN_SCORE, SearchTimeout, alphabeta, minimax
 
 
 def board_from_moves(moves):
@@ -94,12 +95,60 @@ class TestPruningGain(unittest.TestCase):
         self.assertLess(ordered, unordered)
 
 
+class TestTranspositionTable(unittest.TestCase):
+    def test_same_score_as_minimax(self):
+        for i, board in enumerate(random_positions(30, seed=5)):
+            for depth in (1, 2, 3, 4) if i >= 5 else (1, 2, 3, 4, 5):
+                with self.subTest(position=i, depth=depth):
+                    player = board.current_player
+                    self.assertEqual(alphabeta(board, depth, player, table={}).score, minimax(board, depth, player).score)
+
+    def test_same_score_from_the_other_side(self):
+        for board in random_positions(10, seed=6):
+            other = YELLOW if board.current_player == RED else RED
+            self.assertEqual(alphabeta(board, 3, other, table={}).score, minimax(board, 3, other).score)
+
+    def test_chosen_move_is_worth_the_best_score(self):
+        # Ties may be broken differently from minimax, but the move must be one of the best.
+        for i, board in enumerate(random_positions(20, seed=7)):
+            with self.subTest(position=i):
+                player = board.current_player
+                result = alphabeta(board, 4, player, table={})
+                board.play(result.move)
+                try:
+                    self.assertEqual(minimax(board, 3, player).score, result.score)
+                finally:
+                    board.undo()
+
+    def test_table_saves_nodes(self):
+        boards = random_positions(5, seed=8, max_moves=14)
+        with_table = sum(alphabeta(b, 6, b.current_player, table={}).nodes for b in boards)
+        without = sum(alphabeta(b, 6, b.current_player).nodes for b in boards)
+        self.assertLess(with_table, without)
+
+    def test_stop_raises_and_leaves_board_unchanged(self):
+        board = board_from_moves([3, 3, 2, 4])
+        before = (board.key(), board.moves_played, board.current_player)
+        calls = iter(range(10_000))
+        with self.assertRaises(SearchTimeout):
+            alphabeta(board, 6, RED, table={}, stop=lambda: next(calls) >= 50)  # stops deep in the tree
+        self.assertEqual((board.key(), board.moves_played, board.current_player), before)
+
+
 class TestAlphaBetaAgent(unittest.TestCase):
-    def test_plays_like_minimax_with_fewer_nodes(self):
-        for board in random_positions(8, seed=4):
-            mm, ab = MinimaxAgent(depth=3), AlphaBetaAgent(depth=3)
-            self.assertEqual(ab.choose_move(board), mm.choose_move(board))
-            self.assertLessEqual(ab.last_result.nodes, mm.last_result.nodes)
+    def test_plays_as_well_as_minimax_with_fewer_nodes(self):
+        # The transposition table may break ties differently, but the move is always one of the best.
+        for i, board in enumerate(random_positions(8, seed=4)):
+            with self.subTest(position=i):
+                mm, ab = MinimaxAgent(depth=3), AlphaBetaAgent(depth=3)
+                mm.choose_move(board)
+                player = board.current_player
+                board.play(ab.choose_move(board))
+                try:
+                    self.assertEqual(minimax(board, 2, player).score, mm.last_result.score)
+                finally:
+                    board.undo()
+                self.assertLessEqual(ab.last_result.nodes, mm.last_result.nodes)
 
     def test_make_agent(self):
         agent = make_agent("alphabeta", depth=5)
@@ -107,6 +156,38 @@ class TestAlphaBetaAgent(unittest.TestCase):
         self.assertEqual((agent.name, agent.depth), ("AlphaBeta", 5))
         with self.assertRaises(ValueError):
             AlphaBetaAgent(depth=0)
+
+
+class TestTimedAgent(unittest.TestCase):
+    def test_fixed_depth_agent_reports_its_depth(self):
+        agent = AlphaBetaAgent(depth=3)
+        agent.choose_move(board_from_moves([3, 2, 3, 3, 4, 2]))
+        self.assertEqual(agent.last_result.depth, 3)
+
+    def test_time_limit_switches_to_iterative_deepening(self):
+        ticks = itertools.count()
+        agent = AlphaBetaAgent(depth=None, time_limit=500, clock=lambda: next(ticks))
+        board = board_from_moves([3, 2, 3, 3, 4, 2])
+        self.assertIn(agent.choose_move(board), board.legal_moves())
+        self.assertGreater(agent.last_result.depth, 1)
+
+    def test_depth_caps_iterative_deepening(self):
+        agent = AlphaBetaAgent(depth=2, time_limit=10**9, clock=itertools.count().__next__)
+        agent.choose_move(board_from_moves([3, 2, 3, 3, 4, 2]))
+        self.assertEqual(agent.last_result.depth, 2)
+
+    def test_needs_a_depth_or_a_time_limit(self):
+        with self.assertRaises(ValueError):
+            AlphaBetaAgent(depth=None)
+        with self.assertRaises(ValueError):
+            AlphaBetaAgent(time_limit=0)
+
+    def test_make_agent_with_time(self):
+        agent = make_agent("alphabeta", depth=None, time_limit=0.5)
+        self.assertEqual((agent.depth, agent.time_limit), (None, 0.5))
+        self.assertEqual(make_agent("alphabeta", depth=6, time_limit=0.5).depth, 6)
+        self.assertEqual(make_agent("alphabeta", depth=None).depth, DEFAULT_DEPTH)
+        self.assertEqual(make_agent("minimax", depth=None, time_limit=0.5).depth, DEFAULT_DEPTH)
 
 
 class TestMatchMetrics(unittest.TestCase):
@@ -134,6 +215,12 @@ class TestMatchMetrics(unittest.TestCase):
         self.assertEqual(result.totals(0)["wins"], result.totals(1)["wins"])
         ab, mm = result.metrics
         self.assertLess(ab.avg_nodes, mm.avg_nodes)
+
+    def test_depth_is_recorded(self):
+        result = run_match("alphabeta", "greedy", 2, seed=1, depth=None, time_limit=0.01)
+        self.assertGreaterEqual(result.metrics[0].avg_depth, 1)
+        self.assertIn("avg depth", format_result(result))
+        self.assertEqual(run_match("minimax", "random", 1, seed=1, depth=2).metrics[0].avg_depth, 2)
 
     def test_format_shows_metrics(self):
         text = format_result(run_match("alphabeta", "random", 2, seed=1, depth=2))

@@ -123,5 +123,22 @@ class TestDraw(unittest.TestCase):
         self.assertEqual(board.legal_moves(), [])
 
 
+class TestKey(unittest.TestCase):
+    def test_same_position_by_different_move_orders_has_same_key(self):
+        self.assertEqual(board_from_moves([3, 4, 2]).key(), board_from_moves([2, 4, 3]).key())
+
+    def test_different_positions_have_different_keys(self):
+        keys = {board_from_moves(m).key() for m in ([], [3], [4], [3, 3], [3, 4], [4, 3])}
+        self.assertEqual(len(keys), 6)
+
+    def test_undo_restores_the_key(self):
+        board = board_from_moves([3, 3, 2])
+        before = board.key()
+        board.play(5)
+        self.assertNotEqual(board.key(), before)
+        board.undo()
+        self.assertEqual(board.key(), before)
+
+
 if __name__ == "__main__":
     unittest.main()
