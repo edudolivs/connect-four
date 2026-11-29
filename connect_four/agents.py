@@ -6,7 +6,7 @@ import random
 from typing import Callable, Protocol
 
 from .board import COLS, Board, other
-from .evaluate import DEFAULT_WEIGHTS, Weights, evaluate
+from .evaluate import DEFAULT_WEIGHTS, HEURISTICS, Weights, evaluate
 from .search import SearchResult, alphabeta, minimax
 
 KINDS = ("human", "random", "greedy", "minimax", "alphabeta")
@@ -132,6 +132,16 @@ class AlphaBetaAgent(MinimaxAgent):
         self, name: str = "AlphaBeta", depth: int = DEFAULT_DEPTH, weights: Weights = DEFAULT_WEIGHTS
     ) -> None:
         super().__init__(name, depth, weights)
+
+
+def heuristic_weights(heuristic: str | None) -> Weights:
+    """Weights for a named heuristic (``baseline``/``refined``); the default when None."""
+    return HEURISTICS[heuristic] if heuristic else DEFAULT_WEIGHTS
+
+
+def agent_label(kind: str, heuristic: str | None = None) -> str:
+    """``alphabeta[refined]`` for a search agent with a named heuristic, else just the kind."""
+    return f"{kind}[{heuristic}]" if heuristic else kind
 
 
 def make_agent(
