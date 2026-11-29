@@ -19,7 +19,7 @@ def fake_match(score_for):
 
     def match(kind_a, kind_b, games, seed, depth, **options):
         calls.append(options)
-        wins = round(score_for(options["weights_a"], options["weights_b"]) * games)
+        wins = round(score_for(options["options_a"]["weights"], options["options_b"]["weights"]) * games)
         return fake_result(games, wins)
 
     return match, calls

@@ -84,10 +84,19 @@ class TestRunMatch(unittest.TestCase):
     def test_weights_follow_their_side(self):
         # Deterministic agents: swapping the weights between A and B swaps the results exactly.
         other = Weights(center=0, two=6)
-        one = run_match("alphabeta", "alphabeta", 2, seed=1, depth=2, weights_a=other, weights_b=DEFAULT_WEIGHTS)
-        two = run_match("alphabeta", "alphabeta", 2, seed=1, depth=2, weights_a=DEFAULT_WEIGHTS, weights_b=other)
+        one = run_match("alphabeta", "alphabeta", 2, seed=1, depth=2, options_a={"weights": other})
+        two = run_match("alphabeta", "alphabeta", 2, seed=1, depth=2, options_b={"weights": other})
         self.assertEqual(one.stats[0], two.stats[1])
         self.assertEqual(one.stats[1], two.stats[0])
+
+    def test_depth_follows_its_side(self):
+        result = run_match("alphabeta", "alphabeta", 2, seed=1, depth=1, opening=4, options_b={"depth": 3})
+        self.assertEqual(result.metrics[0].avg_depth, 1.0)
+        self.assertGreater(result.metrics[1].avg_depth, 1.0)
+
+    def test_unknown_option_is_an_error(self):
+        with self.assertRaises(TypeError):
+            run_match("alphabeta", "random", 2, seed=1, options_a={"dept": 3})
 
     def test_make_agent_takes_weights(self):
         self.assertEqual(make_agent("minimax", weights=Weights(center=9)).weights, Weights(center=9))

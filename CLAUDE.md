@@ -84,7 +84,7 @@ Keep responsibilities separate so algorithms can be swapped:
 - `Game` (`connect_four/game.py`): `run_game(red, yellow, on_move, opening)` (no I/O, used by
   batches/search experiments) and `play_game` (on-screen wrapper).
 - `Arena` (`connect_four/arena.py`): `run_match(kind_a, kind_b, games, seed, depth, opening=,
-  weights_a=, weights_b=, time_limit=)` → `MatchResult` with outcomes, the openings used, and
+  options_a=, options_b=, time_limit=)` → `MatchResult` with outcomes, the openings used, and
   per-player `MoveMetrics` (moves, avg/max seconds, avg nodes, avg depth; agents are wrapped to time
   `choose_move` and read `last_result`). `format_result` prints the table.
   Extend here for tournaments (doc section 5).
