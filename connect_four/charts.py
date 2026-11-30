@@ -55,25 +55,15 @@ def search_cost(data: dict, out: Path) -> None:
 
 def depth_vs_time(data: dict, out: Path) -> None:
     import matplotlib.pyplot as plt
-    from matplotlib.ticker import FuncFormatter, LogLocator, NullFormatter
 
-    fig, (left, right) = plt.subplots(1, 2, figsize=(9, 3.8))
-    for agent, ax, key, ylabel, title in (
-        ("alphabeta", left, "avg_depth", "Profundidade alcançada (jogadas)", "Alfa-beta"),
-        ("mcts", right, "avg_nodes", "Iterações por jogada (média)", "MCTS"),
-    ):
-        rows = [r for r in data["results"] if r["agent"] == agent]
-        ax.plot([r["budget"] for r in rows], [r[key] for r in rows], marker="o")
-        _budget_axis(ax, data["params"]["budgets"])
-        ax.set_xlabel("Tempo por jogada (s)")
-        ax.set_ylabel(ylabel)
-        ax.set_title(title)
-        ax.grid(True, alpha=0.3)
-    right.set_yscale("log")
-    right.yaxis.set_major_locator(LogLocator(subs=(1, 2, 5)))
-    right.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}".replace(",", ".")))
-    right.yaxis.set_minor_formatter(NullFormatter())
-    fig.suptitle("O que cada agente faz com o tempo disponível")
+    rows = [r for r in data["results"] if r["agent"] == "alphabeta"]
+    fig, ax = plt.subplots(figsize=(6.5, 4))
+    ax.plot([r["budget"] for r in rows], [r["avg_depth"] for r in rows], marker="o")
+    _budget_axis(ax, data["params"]["budgets"])
+    ax.set_xlabel("Tempo por jogada (s)")
+    ax.set_ylabel("Profundidade alcançada (jogadas)")
+    ax.set_title("Profundidade do alfa-beta por tempo disponível")
+    ax.grid(True, alpha=0.3)
     _save(fig, out / "depth_vs_time.svg")
 
 
@@ -101,31 +91,10 @@ def depth_ladder(data: dict, out: Path) -> None:
     _save(fig, out / "depth_ladder.svg")
 
 
-def time_ladder(data: dict, out: Path) -> None:
-    import matplotlib.pyplot as plt
-
-    rows = data["results"]
-    fig, ax = plt.subplots(figsize=(6.5, 4))
-    ax.errorbar(
-        [r["budget"] for r in rows], [r["alphabeta_score"] for r in rows],
-        yerr=[r["stderr"] for r in rows], marker="o", capsize=4, label="Alfa-beta (± 1 erro padrão)",
-    )
-    ax.axhline(0.5, linestyle="--", color="gray", label="Igualdade (0,5)")
-    _budget_axis(ax, data["params"]["budgets"])
-    ax.set_ylim(0, 1.05)
-    ax.set_xlabel("Tempo por jogada (s)")
-    ax.set_ylabel("Pontuação do alfa-beta contra o MCTS")
-    ax.set_title("Alfa-beta contra MCTS com o mesmo tempo")
-    ax.legend()
-    ax.grid(True, alpha=0.3)
-    _save(fig, out / "time_ladder.svg")
-
-
 CHARTS: dict[str, Callable[[dict, Path], None]] = {
     "search_cost": search_cost,
     "depth_vs_time": depth_vs_time,
     "depth_ladder": depth_ladder,
-    "time_ladder": time_ladder,
 }
 
 

@@ -1,11 +1,11 @@
 # Connect Four com busca adversarial — relatório
 
 Projeto pessoal: um agente de Connect Four (Lig 4) construído em camadas, de um jogo de terminal até
-uma busca alfa-beta com tabela de transposição e aprofundamento iterativo, comparada no fim com um
-agente de Monte Carlo (MCTS). Este relatório resume o que cada técnica rende, medido por experimentos
-que estão no repositório e podem ser refeitos com um comando.
+uma busca alfa-beta com tabela de transposição e aprofundamento iterativo. Este relatório resume o
+que cada técnica rende, medido por experimentos que estão no repositório e podem ser refeitos com um
+comando.
 
-Os números das quatro medições abaixo vêm dos arquivos em [`data/`](data/) (parâmetros, sementes e
+Os números das três medições abaixo vêm dos arquivos em [`data/`](data/) (parâmetros, sementes e
 resultados) e os gráficos de [`figures/`](figures/) são desenhados a partir deles. As comparações
 com etapas anteriores citam as specs dessas etapas, e as poucas medições avulsas trazem o comando que
 as reproduz. Máquina: Mac com Apple Silicon
@@ -37,7 +37,6 @@ nenhuma do outro, dá um bônus para a coluna central e penaliza as ameaças do 
 | `greedy` | ganha se puder; senão bloqueia a vitória imediata do adversário; senão evita dar a ele uma vitória na casa de cima; senão ao acaso |
 | `minimax` | busca completa até a profundidade *d*, heurística nas folhas |
 | `alphabeta` | o mesmo resultado do minimax, com poda, ordenação, tabela de transposição e aprofundamento iterativo; profundidade fixa ou limite de tempo por lance |
-| `mcts` | Monte Carlo Tree Search: simulações aleatórias até o fim do jogo, sem heurística (detalhes [abaixo](#mcts-contra-alfa-beta)) |
 
 ## Custo da busca
 
@@ -124,77 +123,28 @@ média da linha:
   Quatro lances aleatórios às vezes já decidem a partida, e por isso cada abertura é jogada uma vez
   com cada lado.
 
-## Força por tempo
+## Profundidade por tempo
 
 Contra uma pessoa, faz mais sentido dar ao agente um tempo por lance do que uma profundidade fixa: o
 aprofundamento iterativo vai descendo até o tempo acabar e joga o melhor lance da última profundidade
 completa. Experimento `depth_vs_time`: as mesmas condições do `search_cost` (outras 20 posições de
 meio de jogo, semente 600), com orçamentos de 0,05 a 1 s por lance.
 
-![Profundidade alcançada pelo alfa-beta e iterações do MCTS em função do tempo por lance](figures/depth_vs_time.svg)
+![Profundidade alcançada pelo alfa-beta em função do tempo por lance](figures/depth_vs_time.svg)
 
-| tempo por lance | alfa-beta: profundidade | alfa-beta: nós | MCTS: iterações | MCTS: profundidade da árvore |
-|---:|---:|---:|---:|---:|
-| 0,05 s | 6,40 | 4.015 | 1.613 | 5,50 |
-| 0,1 s | 7,20 | 8.170 | 3.169 | 6,30 |
-| 0,2 s | 8,15 | 16.738 | 6.221 | 7,05 |
-| 0,5 s | 9,60 | 41.789 | 15.024 | 8,35 |
-| 1 s | 10,85 | 86.421 | 28.990 | 9,45 |
+| tempo por lance | profundidade alcançada | nós |
+|---:|---:|---:|
+| 0,05 s | 6,40 | 4.015 |
+| 0,1 s | 7,20 | 8.170 |
+| 0,2 s | 8,15 | 16.738 |
+| 0,5 s | 9,60 | 41.789 |
+| 1 s | 10,85 | 86.421 |
 
 O alfa-beta examina de 80 a 86 mil nós por segundo e ganha cerca de um nível de profundidade cada
 vez que o tempo dobra, o que bate com o fator de ~2–2,5 por nível do aprofundamento (da profundidade 5 em diante) no
 `search_cost`. Com 1 s por lance ele enxerga quase 11 lances à frente. Um cuidado: as posições foram conferidas sem resultado forçado só até 8
 níveis; com 0,5–1 s a busca às vezes encontra uma vitória ou derrota forçada mais funda e para antes,
 o que puxa a média de profundidade um pouco para baixo.
-
-O MCTS faz 29 a 32 mil iterações por segundo nestas posições, 2,5–3× menos iterações do que o
-alfa-beta examina nós no mesmo tempo (cada iteração joga uma partida aleatória até o fim). Sua árvore chega
-0,9–1,4 nível menos fundo, mas as duas profundidades não são comparáveis: a do alfa-beta é uma busca
-completa até aquele nível, a do MCTS é o ramo mais fundo de uma árvore desigual, que se aprofunda só
-nos lances promissores, e cada simulação ainda vai até o fim do jogo.
-
-## MCTS contra alfa-beta
-
-O **MCTS** (Monte Carlo Tree Search, `connect_four/mcts.py`) não usa a heurística. A cada iteração ele
-desce pela árvore de lances já explorados escolhendo, em cada nó, o filho com maior UCB1 (taxa de
-vitórias mais um bônus para filhos pouco visitados, C = √2), acrescenta um lance novo, joga dali uma
-partida aleatória até o fim e propaga o resultado (vitória 1, empate 0,5, derrota 0) de volta pelo
-caminho. No fim do tempo joga o lance mais visitado. É a versão UCT simples, sem variantes: com 2.000
-iterações (~0,1 s) ele venceu o `random` em 100 de 100 partidas
-(`python3 -m connect_four --red mcts --yellow random --games 100 --seed 1`).
-
-Experimento `time_ladder`: alfa-beta contra MCTS com o mesmo tempo por lance, 80 partidas por
-orçamento (40 aberturas de 4 lances, cada uma jogada com os dois lados começando; sementes 800 a
-803). Profundidade e iterações são médias por lance durante as partidas:
-
-| tempo por lance | alfa-beta V–E–D | pontuação do alfa-beta | profundidade do alfa-beta | iterações do MCTS |
-|---:|---:|---:|---:|---:|
-| 0,05 s | 46–0–34 | 0,575 ± 0,055 | 6,6 | 3.402 |
-| 0,1 s | 45–3–32 | 0,581 ± 0,054 | 7,4 | 7.147 |
-| 0,2 s | 44–3–33 | 0,569 ± 0,054 | 8,3 | 13.395 |
-| 0,5 s | 40–1–39 | 0,506 ± 0,056 | 9,4 | 34.748 |
-
-![Pontuação do alfa-beta contra o MCTS por tempo por lance, com barras de erro padrão](figures/time_ladder.svg)
-
-O ± é o erro padrão: a incerteza da pontuação pelo número de partidas. Uma diferença de menos de dois
-erros padrão para 0,5 pode ser só sorte.
-
-**Leitura: vantagem leve do alfa-beta nos tempos curtos, não decisiva.** Em 0,05, 0,1 e 0,2 s o
-alfa-beta fica à frente por 1,3 a 1,5 erro padrão em cada orçamento. Somando os três (240 partidas,
-135–6–99) a pontuação é 0,575 ± 0,031, cerca de 2,4 erros padrão acima de 0,5. Esse agrupamento foi escolhido depois de ver os dados. Em 0,5 s o confronto
-fica empatado (0,506); somando os quatro orçamentos (320 partidas, 175–7–138) a pontuação é
-0,558 ± 0,027, cerca de 2,1 erros padrão. Não dá para dizer se o MCTS de fato melhora mais com tempo ou se é variação;
-seriam necessárias bem mais partidas. Uma primeira rodada com 40 partidas por orçamento deu de 0,45 a
-0,575 (± 0,078), inconclusiva, e por isso o experimento passou a 80.
-
-Durante as partidas o MCTS faz mais iterações por segundo (~70 mil) do que nas posições de meio de
-jogo, porque perto do fim as simulações são curtas. O limite de tempo é um teto: o alfa-beta para
-antes quando encontra um resultado forçado, o MCTS sempre usa o tempo todo.
-
-O resultado é razoável para o que cada um sabe do jogo: o alfa-beta tem uma heurística feita para o
-Connect Four, o MCTS só tem simulações aleatórias e ainda assim fica perto. Variantes conhecidas do
-MCTS (simulações guiadas por heurística, reaproveitar a árvore entre lances) ficaram de fora de
-propósito, para manter o código simples.
 
 ## O que foi tentado e removido
 
@@ -219,21 +169,20 @@ do limiar de 0,55 contra os iniciais).
 ## Limitações
 
 - Os experimentos com tempo dependem da máquina: em outra máquina o alfa-beta chega a outras
-  profundidades e o MCTS faz outro número de iterações. Os de profundidade fixa (`search_cost` em nós,
-  `depth_ladder`) se repetem exatamente a partir das sementes.
-- 40 partidas por par na escada de profundidade e 80 por orçamento contra o MCTS dão incertezas de
-  ±0,05 a ±0,08 por confronto.
+  profundidades. Os de profundidade fixa (`search_cost` em nós, `depth_ladder`) se repetem exatamente
+  a partir das sementes.
+- 40 partidas por par na escada de profundidade dão incerteza de cerca de ±0,08 por confronto.
 - A busca foi validada contra o minimax (mesmos valores em posições aleatórias), não contra um
   solver exato como o de Pascal Pons.
 
 ## Como reproduzir
 
 ```bash
-python3 -m connect_four.experiments                  # refaz docs/report/data (~34 min; --only NOME para um só)
+python3 -m connect_four.experiments                  # refaz docs/report/data (~9 min; --only NOME para um só)
 python3 -m venv .venv && .venv/bin/pip install -r requirements-report.txt   # matplotlib, uma vez
 .venv/bin/python -m connect_four.charts              # redesenha docs/report/figures a partir do JSON
 ```
 
-Os experimentos usam só a biblioteca padrão; o matplotlib só é necessário para os gráficos. A maior
-parte do tempo é o `time_ladder` (cerca de 25 min). Para jogar contra o agente:
+Os experimentos usam só a biblioteca padrão; o matplotlib só é necessário para os gráficos. Para
+jogar contra o agente:
 `python3 -m connect_four --red human --yellow alphabeta --time 1`.

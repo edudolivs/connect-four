@@ -27,7 +27,7 @@ class MoveMetrics:
     max_seconds: float = 0.0
     nodes: int = 0
     depth: int = 0  # sum of the depths searched (iterative deepening: depth completed)
-    searched: bool = False  # True when the agent reports search nodes (minimax, alphabeta, mcts)
+    searched: bool = False  # True when the agent reports search nodes (minimax, alphabeta)
 
     def record(self, seconds: float, nodes: int | None, depth: int = 0) -> None:
         self.moves += 1
@@ -129,8 +129,8 @@ def run_match(
     """Play ``games`` games between two bot kinds. A plays Red in even games, B in odd ones.
 
     Without a seed one is picked and recorded, so every run can be reproduced.
-    ``depth`` is the search depth; ``time_limit`` makes alphabeta players use iterative deepening and gives mcts players
-    a time budget (``depth`` then caps alphabeta; results then depend on machine speed).
+    ``depth`` is the search depth; ``time_limit`` makes alphabeta players use iterative deepening
+    (``depth`` then caps it; results then depend on machine speed).
     ``options_a``/``options_b`` are extra ``make_agent`` options for one side (e.g. ``weights``,
     used by ``tune.py``) and override the shared ``depth``/``time_limit``.
     With ``opening=N`` each pair of games (2k, 2k+1) starts from the same N random moves, once with
