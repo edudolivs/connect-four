@@ -1,13 +1,20 @@
 # Roteiro da apresentação: busca adversarial no Connect Four
 
-Roteiro para uma apresentação de **15 minutos** (13 slides) que percorre os conceitos de busca
-adversarial (jogos, árvore de jogo, minimax, poda alfa-beta, funções de avaliação) e mostra como cada
-um aparece na implementação deste repositório. Os slides ainda não existem; este documento diz o que
-cada um mostra, o que falar e qual trecho de código ou número sustenta a fala.
+Roteiro para uma apresentação de **15 minutos** (15 slides e um de agradecimento) que percorre os
+conceitos de busca adversarial (jogos, árvore de jogo, minimax, poda alfa-beta, funções de avaliação) e
+mostra como cada um aparece na implementação deste repositório. Os slides estão em
+[`slides.html`](slides.html) (a tecla N mostra estas falas como notas); este documento diz o que cada
+um mostra, o que falar e qual trecho de código ou número sustenta a fala.
+
+A apresentação cobre os três pontos pedidos: **descrição do problema** (slides 1–3: regras, tipo de
+jogo e formulação), **exemplos ilustrados de execução** (slide 11: o terminal, a busca nível a nível e
+o fim da partida; slide 8: a demonstração) e **comparação dos resultados com vantagens e limitações**
+(slides 12–14).
 
 **Base teórica:** slides "Introdução à Inteligência Artificial: Busca adversarial" (Prof. Lucídio
 Cabral, DCC/CI/UFPB, 2025.2, adaptados do CS188 de Berkeley). As referências "material, p. N" apontam
-para as páginas desse PDF.
+para as páginas desse PDF (número da página no arquivo; a partir da p. 8, o número impresso no rodapé
+do slide do professor é 1 ou 2 maior).
 
 **Números:** vêm de [`docs/report/README.md`](../report/README.md) e de `docs/report/data/*.json`
 (Mac com Apple Silicon, Python 3.13, um núcleo). Os referentes a tempo dependem da máquina.
@@ -18,32 +25,40 @@ para as páginas desse PDF.
 |---:|---|---:|---:|
 | 1 | Abertura: o problema | 0:30 | 0:30 |
 | 2 | Que tipo de jogo é o Connect Four | 1:00 | 1:30 |
-| 3 | Formulação do jogo → `Board` | 1:15 | 2:45 |
-| 4 | Árvore de jogo e valor minimax | 0:45 | 3:30 |
-| 5 | Minimax no código | 2:00 | 5:30 |
-| 6 | Corte de profundidade e função de avaliação | 1:30 | 7:00 |
-| 7 | Poda alfa-beta: a ideia | 0:45 | 7:45 |
-| 8 | Alfa-beta no código | 2:00 | 9:45 |
-| 9 | Ordem de varredura | 1:30 | 11:15 |
-| 10 | Além do material: tabela de transposição e aprofundamento iterativo | 1:15 | 12:30 |
-| 11 | Resultado 1: quanto a busca economiza | 1:00 | 13:30 |
-| 12 | Resultado 2: profundidade é força | 1:00 | 14:30 |
-| 13 | Conclusão | 0:30 | 15:00 |
+| 3 | Formulação do jogo → `Board` | 1:00 | 2:30 |
+| 4 | Árvore de jogo e valor minimax | 0:45 | 3:15 |
+| 5 | Minimax no código | 1:30 | 4:45 |
+| 6 | Corte de profundidade e função de avaliação | 1:15 | 6:00 |
+| 7 | Poda alfa-beta: a ideia | 0:45 | 6:45 |
+| 8 | Alfa-beta no código | 1:30 | 8:15 |
+| 9 | Ordem de varredura | 1:15 | 9:30 |
+| 10 | Além do material: tabela de transposição e aprofundamento iterativo | 1:00 | 10:30 |
+| 11 | Exemplo de execução | 1:00 | 11:30 |
+| 12 | Resultado 1: quanto a busca economiza | 1:00 | 12:30 |
+| 13 | Resultado 2: profundidade é força | 1:00 | 13:30 |
+| 14 | Vantagens e limitações | 1:00 | 14:30 |
+| 15 | Conclusão | 0:30 | 15:00 |
+| 16 | Agradecimento e perguntas | — | — |
 
 Fio condutor: **cada técnica do material resolve um problema que a anterior deixou**. Minimax é
 correto mas caro → corta-se a profundidade e entra a heurística → a poda alfa-beta dá o mesmo valor
 olhando menos nós → a ordenação faz a poda funcionar → tabela e aprofundamento iterativo transformam
-a economia em profundidade dentro de um limite de tempo → profundidade vira força de jogo.
+a economia em profundidade dentro de um limite de tempo → profundidade vira força de jogo → e isso
+tem limites, que a discussão final deixa claros.
 
 ---
 
 ## 1. Abertura: o problema (0:30)
 
-**No slide:** título, o tabuleiro 6×7 e uma frase: "um agente que joga Connect Four olhando jogadas à
-frente".
+**No slide:** título, o tabuleiro 6×7, o objetivo ("um agente que, a cada vez, escolhe a coluna onde
+jogar olhando lances à frente") e as regras em três linhas: dois jogadores se alternam soltando peças em
+7 colunas; a peça cai até a casa livre mais baixa; vence quem alinhar 4 na horizontal, vertical ou
+diagonal.
 
 **Fala:**
-- Projeto pessoal: um agente de Connect Four construído em camadas, do jogo no terminal até a busca
+- O problema: dado um tabuleiro, escolher em qual das (até) 7 colunas jogar, dentro de um tempo
+  limitado, contra um adversário que tenta o contrário.
+- Projeto: um agente de Connect Four construído em camadas, do jogo no terminal até a busca
   alfa-beta com tabela de transposição e aprofundamento iterativo.
 - Objetivo da apresentação: ligar cada conceito da aula a uma linha de código e a um número medido.
 
@@ -73,7 +88,7 @@ frente".
 
 ---
 
-## 3. Formulação do jogo → `Board` (1:15)
+## 3. Formulação do jogo → `Board` (1:00)
 
 **Base:** material, p. 15–16 (formulação: estados, jogadores, ACTIONS, RESULT, IS_TERMINAL,
 UTILITY; solução como política π: S → A).
@@ -116,7 +131,7 @@ UTILITY; solução como política π: S → A).
 
 ---
 
-## 5. Minimax no código (2:00)
+## 5. Minimax no código (1:30)
 
 **Base:** material, p. 25–32 (algoritmo, pseudocódigo `max-value`/`min-value`/`value`,
 otimalidade, eficiência O(*b*^*m*)).
@@ -151,7 +166,7 @@ def search(depth_left):
 
 ---
 
-## 6. Corte de profundidade e função de avaliação (1:30)
+## 6. Corte de profundidade e função de avaliação (1:15)
 
 **Base:** material, p. 44–62 (limitação de recursos, proposta de Shannon, função de avaliação,
 funções lineares com características, requisitos de uma boa heurística).
@@ -168,7 +183,8 @@ funções lineares com características, requisitos de uma boa heurística).
 **Fala:**
 - É exatamente a função linear do material (p. 57–58): características do estado, cada uma com uma
   contribuição separada, somadas com pesos. A "tripla aberta" do jogo da velha vira aqui a "janela de
-  4 casas" do Connect Four.
+  4 casas" do Connect Four. O próprio material traz um minimax com função de avaliação para o
+  Connect Four (p. 53); aqui ele está medido e testado.
 - Uma janela é qualquer linha de 4 casas: 24 horizontais, 21 verticais e 24 diagonais, 69 no total,
   pré-calculadas uma vez (`evaluate.py:27–39`).
 - Os pesos são parâmetros (`Weights`), não números soltos no código, para poderem ser ajustados por
@@ -177,7 +193,7 @@ funções lineares com características, requisitos de uma boa heurística).
 - Requisitos do material (p. 62), checados no projeto:
   - ser rápida: só contagens nas 69 janelas;
   - ordenar estados como a utilidade ordenaria: janelas quase completas valem mais;
-  - acompanhar as chances reais de vitória: o slide 12 mostra que mais profundidade com essa
+  - acompanhar as chances reais de vitória: o slide 13 mostra que mais profundidade com essa
     heurística ganha mais.
 - O que foi tentado e **removido**: ameaças em linhas ímpares/pares (o "conceito avançado" do
   planejamento). Contra a heurística simples deu 0,50 / 0,53 / 0,55 nas profundidades 4 / 5 / 6
@@ -202,7 +218,7 @@ funções lineares com características, requisitos de uma boa heurística).
 
 ---
 
-## 8. Alfa-beta no código (2:00)
+## 8. Alfa-beta no código (1:30)
 
 **Base:** material, p. 41–42 (algoritmo com α e β).
 
@@ -227,15 +243,16 @@ def search(depth_left, alpha, beta):
 - Isso não fica só na promessa: `tests/test_alphabeta.py:35` compara minimax e alfa-beta em 40
   posições aleatórias, profundidades 1 a 4, e exige jogada e valor iguais, com nós ≤ minimax. Outro
   teste (`test_alphabeta.py:85`) exige que o alfa-beta visite bem menos nós.
-- Demonstração rápida (opcional, ~4 s):
+- Demonstração rápida (só se sobrar tempo, ~4 s):
   `python3 -m connect_four --red alphabeta --yellow minimax --games 10 --depth 4 --opening 4 --seed 1`.
-  Com a mesma profundidade, o alfa-beta fez 229 nós e 3 ms por jogada; o minimax, 1.314 nós e 21 ms.
+  Com a mesma profundidade, o agente alfa-beta (já com a tabela do slide 10) fez 229 nós e 3 ms por
+  jogada; o minimax, 1.314 nós e 21 ms. No slide, a barra diz "alfa-beta + tabela" por isso.
   O placar não é idêntico porque, com a tabela do slide 10, empates entre jogadas igualmente boas
   podem ser desfeitos de outro jeito e uma vitória forçada encerra a busca mais cedo.
 
 ---
 
-## 9. Ordem de varredura (1:30)
+## 9. Ordem de varredura (1:15)
 
 **Base:** material, p. 43 (a poda depende da ordem; melhor caso O(*b*^(*d*/2)), como trocar *b* por
 √*b*).
@@ -264,7 +281,7 @@ e a tabela de fator por nível:
 
 ---
 
-## 10. Além do material: tabela de transposição e aprofundamento iterativo (1:15)
+## 10. Além do material: tabela de transposição e aprofundamento iterativo (1:00)
 
 **Base:** extensões das ideias do material: limite de tempo para decidir (p. 8) e importância da
 profundidade (p. 54–56).
@@ -292,7 +309,38 @@ profundidade (p. 54–56).
 
 ---
 
-## 11. Resultado 1: quanto a busca economiza (1:00)
+## 11. Exemplo de execução (1:00)
+
+**Base:** material, p. 54–55 (importância da profundidade) e p. 8 (decidir dentro do tempo).
+
+**No slide:** três colunas sobre a mesma jogada, a 16ª de uma partida greedy × alfa-beta.
+- **O terminal:** o tabuleiro como o jogo o imprime (`connect_four/render.py`) logo depois de
+  "Red [Greedy] played column 7.", com o agente (amarelo) na vez.
+- **O que a busca viu:** a jogada e o valor que o aprofundamento iterativo encontra em cada
+  profundidade, com os nós de cada passada:
+
+| prof. | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| coluna | 5 | 5 | 3 | 5 | 5 | 3 | 5 | 5 | **3** |
+| valor | 39 | 32 | 42 | 29 | 41 | 33 | 43 | 32 | **vitória** |
+| nós | 8 | 21 | 122 | 614 | 680 | 1.300 | 3.466 | 3.902 | 9.899 |
+
+- **Quatro lances depois:** o tabuleiro final, com as peças caindo na ordem em que foram jogadas
+  (3, 5, 3, 3, 3, 6, 6) e o quatro em linha amarelo na 3ª fila destacado.
+
+**Fala:**
+- Este é o agente de verdade (`--time 1`) numa posição de jogo. Até a profundidade 8 a heurística
+  oscila entre as colunas 5 e 3, com valores parecidos (29–43). Na profundidade 9 a busca chega a
+  uma vitória forçada pela coluna 3 e para ali: não adianta ir mais fundo.
+- É a afirmação do material (p. 55) num lance só: quanto mais fundo, menos importa a imperfeição da
+  heurística. Com profundidade 4 (o padrão de profundidade fixa), o agente jogaria na coluna 5.
+- Custo: 20.012 nós somando as nove passadas, 0,22 s dos 1 s disponíveis. O aprofundamento deixa uma
+  jogada pronta desde a primeira passada.
+- E a previsão se cumpre: quatro lances depois o amarelo fecha a 3ª fila.
+
+---
+
+## 12. Resultado 1: quanto a busca economiza (1:00)
 
 **No slide:** o gráfico `docs/report/figures/search_cost.svg` (nós por busca × profundidade, escala
 log) e três linhas da tabela do experimento `search_cost` (20 posições de meio de jogo, semente 500):
@@ -312,7 +360,7 @@ log) e três linhas da tabela do experimento `search_cost` (20 posições de mei
 
 ---
 
-## 12. Resultado 2: profundidade é força (1:00)
+## 13. Resultado 2: profundidade é força (1:00)
 
 **Base:** material, p. 54–56 (quanto mais fundo, menos importa a imperfeição da heurística; exemplo
 do xadrez com 10 mil nós/s chegando à profundidade 8).
@@ -335,7 +383,39 @@ do xadrez com 10 mil nós/s chegando à profundidade 8).
 
 ---
 
-## 13. Conclusão (0:30)
+## 14. Vantagens e limitações (1:00)
+
+**Base:** material, p. 31 (oponente imperfeito), p. 50 (sem garantia de otimalidade com corte),
+p. 60–61 (funções não lineares e aprendidas).
+
+**No slide:** duas colunas.
+
+| vantagens | limitações |
+|---|---|
+| mesmo valor do minimax com muito menos nós (testado) | heurística linear e escrita à mão (p. 60); ajustar pesos não trouxe ganho |
+| decide dentro do tempo, sempre com uma jogada pronta (1 s → quase 11 níveis) | com corte de profundidade, sem garantia de jogo ótimo (p. 50); o jogo é resolvido, o agente não |
+| mais profundidade vira mais força sem mudar a heurística (0,25 → 0,81) | supõe adversário ótimo e não explora erros de propósito (p. 31) |
+| | a profundidade alcançada depende da máquina (Python puro) |
+
+Faixa no rodapé: próximo passo, aprender a função de avaliação (p. 61).
+
+**Fala:**
+- As vantagens são as medidas dos slides anteriores; todas foram comparadas com o minimax ou entre
+  agentes, não estimadas.
+- A heurística soma janelas de forma independente, a hipótese que o material aponta nas funções
+  lineares (p. 60). Tentamos uma característica mais esperta (ameaças em linhas ímpares/pares) e o
+  `tune.py` tentou outros pesos: nada passou do limiar, o que sugere que o limite está mais no formato da função
+  do que nos números.
+- O corte de profundidade tira a garantia de otimalidade (p. 50): o agente pode perder para um
+  jogador perfeito. O Connect Four é resolvido (quem começa pela coluna central vence), mas isso pede
+  buscas muito mais pesadas.
+- O minimax supõe o melhor adversário (p. 31). Contra um adversário fraco, joga seguro e não arma
+  armadilhas de propósito.
+- Os números de tempo são desta máquina; nós por jogada e pontuações não dependem dela.
+
+---
+
+## 15. Conclusão (0:30)
 
 **No slide:** a escada de técnicas, cada uma com o seu ganho:
 
@@ -372,3 +452,16 @@ valor, muito menos nós) → ordenação pelo centro (1,8–2,3× menos nós) �
   (`.venv/bin/python -m connect_four.charts` redesenha).
 - Números completos e o texto de cada experimento: `docs/report/README.md`.
 - Árvores de exemplo do minimax e da poda: material, p. 27 e 37 (figuras da AIMA, 4ª ed., cap. 6).
+- Exemplo de execução (slide 11): a posição sai das jogadas (colunas 0–6)
+  `[2, 5, 6, 6, 6, 3, 3, 3, 4, 3, 3, 4, 1, 4, 6]`. Para reproduzir a busca:
+
+  ```python
+  from connect_four.board import Board, YELLOW
+  from connect_four.search import iterative_deepening
+  b = Board()
+  for c in [2, 5, 6, 6, 6, 3, 3, 3, 4, 3, 3, 4, 1, 4, 6]: b.play(c)
+  iterative_deepening(b, YELLOW, time_limit=1)  # move=2 (coluna 3), vitória, 20.012 nós, depth=9
+  ```
+
+  A tabela nível a nível vem de `alphabeta(b, d, YELLOW, table=t)` para d = 1…9 com a mesma tabela
+  `t`, como faz `iterative_deepening`.
