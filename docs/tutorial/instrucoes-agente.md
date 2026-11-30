@@ -1,7 +1,7 @@
 # Instruções para o agente: tutorial aprofundado do código
 
 Este documento é o briefing de um agente que vai escrever um **tutorial aprofundado** sobre o
-funcionamento dos módulos deste repositório (branch `remove-mcts`). Ele define o que o tutorial deve
+funcionamento dos módulos deste repositório (branch `main`). Ele define o que o tutorial deve
 ensinar, como dividir as seções, como explicar cada conceito junto com o código e como verificar o
 resultado. Siga-o de cima para baixo.
 
@@ -28,7 +28,6 @@ jogo, minimax, poda alfa-beta e funções de avaliação. Não presuma que o lei
 ### Fora do escopo
 
 - Não proponha mudanças no código; o tutorial descreve o que existe.
-- Não mencione MCTS nem Monte Carlo: esta branch removeu esse agente de propósito.
 - Não reproduza trechos do PDF da aula; cite conceitos com as suas palavras.
 
 ---
@@ -38,7 +37,7 @@ jogo, minimax, poda alfa-beta e funções de avaliação. Não presuma que o lei
 Faça isto e anote o que encontrar; o tutorial depende dessas leituras.
 
 ```bash
-git checkout remove-mcts
+git checkout main
 python3 -m unittest -v          # todos devem passar; anote quantos testes são
 ```
 
@@ -433,5 +432,5 @@ Ruim (genérico, sem código, sem porquê):
 - [ ] Cada módulo de `connect_four/` aparece em alguma parte; nenhum é usado antes de ser explicado.
 - [ ] Cada seção de algoritmo tem conceito, leitura guiada, invariantes, verificação e exercício.
 - [ ] Os números e a narrativa concordam com `docs/report/README.md` e `docs/presentation/roteiro.md`.
-- [ ] Nenhuma menção a MCTS ou Monte Carlo; nenhum trecho copiado do PDF da aula.
+- [ ] Nenhum trecho copiado do PDF da aula.
 - [ ] `docs/tutorial/README.md` tem índice, mapa de dependências e ordem de leitura.
